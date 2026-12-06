@@ -75,6 +75,13 @@ layout. Do not add new top-level folders without confirming first.
 .
 ├── apps/
 │   └── web/              Next.js App Router frontend (Tailwind + shadcn/ui)
+│       └── src/          Imported via the @/ alias
+│           ├── app/          Routes only: (marketing), (auth), (dashboard) groups
+│           ├── components/   App-specific shared components
+│           ├── features/     Feature modules (UI + logic per domain, e.g. invoices)
+│           ├── lib/          App utilities and clients; env.ts = validated env vars
+│           ├── hooks/        Shared React hooks
+│           └── styles/       Global CSS (Tailwind entry)
 ├── services/
 │   └── api/              NestJS backend, deployed to Cloud Run
 ├── packages/
@@ -143,6 +150,9 @@ A workspace config may add only what is local to it, such as `outDir`,
   query params, route params, env vars, Firestore reads, webhook payloads,
   AI/LLM outputs and Stellar/Horizon responses that drive business logic.
 - Schemas live in `packages/types` when both web and api use them.
+- Read env vars only through the app's validated `env` object
+  (`apps/web/src/lib/env.ts`), never `process.env` directly. A new variable goes
+  in the schema and in `.env.example`, with a comment, in the same commit.
 
 ### Multi-tenancy (Firestore)
 
