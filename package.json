@@ -1,6 +1,7 @@
 {
   "name": "stellaros",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=26.14.0"
@@ -9,10 +10,16 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "typecheck": "turbo run typecheck"
+    "clean": "turbo run clean",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
+  "prettier": "@stellaros/config/prettier",
   "devDependencies": {
+    "@stellaros/config": "workspace:*",
+    "prettier": "catalog:",
     "turbo": "2.11.13"
   }
 }
