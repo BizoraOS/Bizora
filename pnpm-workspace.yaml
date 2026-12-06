@@ -12,6 +12,7 @@ catalog:
   "@nestjs/core": 12.6.3
   "@nestjs/platform-express": 12.6.3
   "@next/eslint-plugin-next": 16.5.0
+  "@tailwindcss/postcss": 4.3.5
   "@types/express": 5.0.6
   "@types/node": 26.6.11
   "@types/react": 19.3.3
@@ -27,8 +28,10 @@ catalog:
   reflect-metadata: 0.2.2
   rimraf: 6.1.4
   rxjs: 7.8.2
+  tailwindcss: 4.3.5
   typescript: 6.0.3
   typescript-eslint: 8.74.0
+  zod: 4.6.7
 
 overrides:
   # tinyexec 1.5.0 (used by lint-staged) quotes the command name on Windows, which

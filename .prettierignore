@@ -1,2 +1,4 @@
 pnpm-lock.yaml
 contracts/target/
+# Generated and re-added by next dev
+apps/web/AGENTS.md

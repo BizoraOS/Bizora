@@ -1,5 +1,10 @@
 {
   "extends": "@stellaros/config/tsconfig/nextjs.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
   "include": [
     "next-env.d.ts",
     "**/*.ts",
