@@ -28,28 +28,36 @@ The repository is named `Bizora`. The product is named StellarOS.
 ## 2. Tech stack
 
 Versions are pinned to the latest stable releases as of 2026-12-06. Upgrade them
-deliberately and in a dedicated commit.
+deliberately and in a dedicated commit. Shared versions live in the pnpm
+`catalog:` in `pnpm-workspace.yaml`. Workspaces reference them with `"catalog:"`
+and never hardcode a version.
 
-| Area | Technology | Version |
-| --- | --- | --- |
-| Runtime | Node.js (Active LTS "Lithium") | 26.14.0 |
-| Package manager | pnpm (workspaces) | 12.26.0 |
-| Monorepo | Turborepo | 2.11.13 |
-| Language | TypeScript (strict) | 7.0.x |
-| Web app | Next.js (App Router) | 16.5.x |
-| UI runtime | React | 19.3.x |
-| Styling | Tailwind CSS | 4.3.x |
-| Components | shadcn/ui (CLI `shadcn`) | 4.24.x |
-| API | NestJS | 12.6.x |
-| Validation | zod | 4.6.x |
-| Auth | Firebase Authentication (client `firebase`, server `firebase-admin`) | 13.4.x / 14.5.x |
-| Database | Cloud Firestore (via `firebase-admin` on the server) | — |
-| AI | Vertex AI Gemini via `@google/genai` | 3.7.x |
-| Blockchain SDK | `@stellar/stellar-sdk` | 17.5.x |
-| Smart contracts | Soroban (Rust), `soroban-sdk` | 30.0.x |
-| Contract tooling | `stellar-cli` | 30.0.x |
-| Testing (TS) | Vitest | 5.1.x |
-| Lint / format | ESLint / Prettier | 10.16.x / 3.10.x |
+| Area             | Technology                                                           | Version                   |
+| ---------------- | -------------------------------------------------------------------- | ------------------------- |
+| Runtime          | Node.js (Active LTS "Lithium")                                       | 26.14.0                   |
+| Package manager  | pnpm (workspaces + catalog)                                          | 12.26.0                   |
+| Monorepo         | Turborepo                                                            | 2.11.13                   |
+| Language         | TypeScript (strict)                                                  | 6.0.3 (see note)          |
+| Web app          | Next.js (App Router)                                                 | 16.5.x                    |
+| UI runtime       | React                                                                | 19.3.x                    |
+| Styling          | Tailwind CSS                                                         | 4.3.x                     |
+| Components       | shadcn/ui (CLI `shadcn`)                                             | 4.24.x                    |
+| API              | NestJS                                                               | 12.6.x                    |
+| Validation       | zod                                                                  | 4.6.x                     |
+| Auth             | Firebase Authentication (client `firebase`, server `firebase-admin`) | 13.4.x / 14.5.x           |
+| Database         | Cloud Firestore (via `firebase-admin` on the server)                 | —                         |
+| AI               | Vertex AI Gemini via `@google/genai`                                 | 3.7.x                     |
+| Blockchain SDK   | `@stellar/stellar-sdk`                                               | 17.5.x                    |
+| Smart contracts  | Soroban (Rust), `soroban-sdk`                                        | 30.0.x                    |
+| Contract tooling | `stellar-cli`                                                        | 30.0.x                    |
+| Testing (TS)     | Vitest                                                               | 5.1.x                     |
+| Lint / format    | ESLint (flat config) + typescript-eslint / Prettier                  | 10.16.x + 8.74.x / 3.10.x |
+| Git hooks        | Husky + lint-staged + commitlint                                     | 9.1.x / 17.6.x / 21.3.x   |
+
+**TypeScript note:** TypeScript 7 (the native Go compiler) has no JavaScript
+API yet, and typescript-eslint (`<6.1.0`) and Next.js's build-time type check
+both depend on that API. Stay on 6.0.x until both support 7. TypeScript 6.0
+already rejects the options removed in 7, so the configs are 7-ready.
 
 **Google Cloud:** Cloud Run (hosting for web and api), Vertex AI (Gemini),
 Secret Manager (all secrets), Cloud KMS (key encryption, including Stellar
@@ -98,13 +106,31 @@ Dependency direction: `apps/` and `services/` may import `packages/`. Packages
 never import from `apps/` or `services/`, and apps and services never import
 from each other.
 
-Internal packages are named `@stellaros/<name>`, for example `@stellaros/types`.
+Internal packages are named `@stellaros/<name>`, for example `@stellaros/types`,
+and depend on each other with `"workspace:*"`. Library packages compile to
+`dist/` with `tsc` and expose it through `exports`. That is why `lint`,
+`typecheck`, `test` and `dev` in `turbo.json` depend on `^build`.
+
+### Shared configs (`packages/config`)
+
+Every workspace extends these and never defines its own from scratch:
+
+| Config   | Presets                                                                                                 | Used by                              |
+| -------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| tsconfig | `tsconfig/base.json` (strict, `noUncheckedIndexedAccess`), `library.json`, `nextjs.json`, `nestjs.json` | `tsconfig.json` `extends`            |
+| ESLint   | `eslint/base` (type-aware `strictTypeChecked`), `eslint/react`, `eslint/next`, `eslint/nest`            | each `eslint.config.js`              |
+| Prettier | `prettier`                                                                                              | root `package.json` `"prettier"` key |
+
+A workspace config may add only what is local to it, such as `outDir`,
+`rootDir`, `include` or `tsconfigRootDir`. A rule change belongs in
+`packages/config`.
 
 ---
 
 ## 4. Coding rules (non-negotiable)
 
 ### TypeScript
+
 - `strict: true` everywhere. Do not weaken any strict flag.
 - **No `any`.** Use `unknown` and narrow it. No `as any`, no `@ts-ignore`. Use
   `@ts-expect-error` only with a comment that explains why.
@@ -112,12 +138,14 @@ Internal packages are named `@stellaros/<name>`, for example `@stellaros/types`.
   types declared by hand that duplicate a schema.
 
 ### Validation
+
 - **Every external input is validated with zod** at the boundary: HTTP bodies,
   query params, route params, env vars, Firestore reads, webhook payloads,
   AI/LLM outputs and Stellar/Horizon responses that drive business logic.
 - Schemas live in `packages/types` when both web and api use them.
 
 ### Multi-tenancy (Firestore)
+
 - **Every Firestore document is scoped by `businessId`.** Store tenant data
   under `businesses/{businessId}/...` and give every document a `businessId`
   field.
@@ -128,6 +156,7 @@ Internal packages are named `@stellaros/<name>`, for example `@stellaros/types`.
   critical bug.
 
 ### Secrets
+
 - **Never log secrets and never commit them.** This covers API keys, service
   account JSON, Stellar secret keys (`S...`), Firebase admin credentials, tokens
   and `.env` files.
@@ -138,8 +167,9 @@ Internal packages are named `@stellaros/<name>`, for example `@stellaros/types`.
   data before logging.
 
 ### AI agents and money
+
 - **AI agents never sign or submit a Stellar transaction without explicit
-  human approval.** An agent may *build* an unsigned transaction and propose
+  human approval.** An agent may _build_ an unsigned transaction and propose
   it. A human must approve it in the UI before the server signs it.
 - Record every approval with who approved, when, the transaction hash and the
   businessId.
@@ -147,11 +177,14 @@ Internal packages are named `@stellaros/<name>`, for example `@stellaros/types`.
   on it.
 
 ### General
+
 - Keep changes small and focused, with one concern per commit.
 - Do not add dependencies, linters or structural patterns without confirming
   first.
 - Use Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`,
-  `test:`.
+  `test:`. commitlint enforces this in the `commit-msg` hook.
+- The `pre-commit` hook runs ESLint and Prettier on staged files. Never bypass
+  hooks with `--no-verify`. Fix the problem instead.
 
 ---
 
@@ -160,17 +193,21 @@ Internal packages are named `@stellaros/<name>`, for example `@stellaros/types`.
 Run these from the repo root. Use the Node version in `.nvmrc` (`nvm use`) and
 pnpm 12 (`corepack enable`).
 
-| Task | Command |
-| --- | --- |
-| Install | `pnpm install` |
-| Dev (all apps) | `pnpm dev` |
-| Dev (one app) | `pnpm --filter <name> dev` |
-| Lint | `pnpm lint` |
-| Typecheck | `pnpm typecheck` |
-| Test | `pnpm test` |
-| Build | `pnpm build` |
-| Build contracts | `stellar contract build` (in `contracts/`) |
-| Test contracts | `cargo test` (in `contracts/`) |
+| Task                      | Command                                    |
+| ------------------------- | ------------------------------------------ |
+| Install                   | `pnpm install`                             |
+| Dev (all apps)            | `pnpm dev`                                 |
+| Dev (one app)             | `pnpm --filter <name> dev`                 |
+| Lint                      | `pnpm lint`                                |
+| Typecheck                 | `pnpm typecheck`                           |
+| Test                      | `pnpm test`                                |
+| Build                     | `pnpm build`                               |
+| Clean build output        | `pnpm clean`                               |
+| Format / check formatting | `pnpm format` / `pnpm format:check`        |
+| Build contracts           | `stellar contract build` (in `contracts/`) |
+| Test contracts            | `cargo test` (in `contracts/`)             |
 
-Every root script delegates to `turbo run <task>`, which runs the same-named
-script in each workspace package.
+Every turbo-backed root script (`dev`, `build`, `lint`, `typecheck`, `test`,
+`clean`) runs the same-named script in each workspace package. `format` runs
+Prettier from the root. `pnpm install` also installs the Husky git hooks
+through the `prepare` script.
