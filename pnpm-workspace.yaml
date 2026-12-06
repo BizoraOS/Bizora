@@ -29,3 +29,9 @@ catalog:
   rxjs: 7.8.2
   typescript: 6.0.3
   typescript-eslint: 8.74.0
+
+overrides:
+  # tinyexec 1.5.0 (used by lint-staged) quotes the command name on Windows, which
+  # makes cmd.exe resolve %~dp0 in node_modules/.bin shims to the cwd and breaks
+  # every pre-commit task. Remove once a fixed tinyexec release ships.
+  tinyexec: 1.4.0

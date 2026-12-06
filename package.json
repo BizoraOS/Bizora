@@ -14,11 +14,29 @@
     "test": "turbo run test",
     "clean": "turbo run clean",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "prepare": "husky"
   },
   "prettier": "@stellaros/config/prettier",
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs}": [
+      "eslint --fix --max-warnings=0 --no-warn-ignored",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml,css}": "prettier --write"
+  },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ]
+  },
   "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@stellaros/config": "workspace:*",
+    "eslint": "catalog:",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.3",
     "prettier": "catalog:",
     "turbo": "2.11.13"
   }
