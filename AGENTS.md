@@ -60,28 +60,45 @@ signing keys), Cloud Storage (files and receipts), and Cloud Logging
 
 ## 3. Folder map
 
-Directories marked *(planned)* do not exist yet. Create them only when a task
-needs them, and keep to this layout.
+Each top-level folder has a README that says what belongs there. Keep to this
+layout. Do not add new top-level folders without confirming first.
 
 ```
 .
 ├── apps/
-│   ├── web/              (planned) Next.js App Router frontend, Tailwind + shadcn/ui
-│   └── api/              (planned) NestJS API, deployed to Cloud Run
+│   └── web/              Next.js App Router frontend (Tailwind + shadcn/ui)
+├── services/
+│   └── api/              NestJS backend, deployed to Cloud Run
 ├── packages/
-│   ├── shared/           (planned) zod schemas + inferred types shared by web and api
-│   ├── stellar/          (planned) Stellar/Soroban client wrappers (@stellar/stellar-sdk)
-│   ├── ai/               (planned) Vertex AI Gemini agent definitions and tools
-│   ├── ui/               (planned) shared shadcn/ui components
-│   └── config/           (planned) shared tsconfig, eslint and prettier presets
+│   ├── ui/               Shared React components (shadcn-based)
+│   ├── types/            Shared TypeScript types and zod schemas
+│   ├── utils/            Framework-free helpers (money, dates, ids)
+│   ├── config/           Shared tsconfig, eslint and prettier configs
+│   └── stellar/          Shared Stellar SDK helpers, used by web and api
 ├── contracts/            Soroban smart contracts (Rust, Cargo workspace; not a pnpm package)
+├── infra/                Firestore rules and indexes, Cloud Run and deployment config
+├── docs/
+│   ├── architecture/     System overview and data flow
+│   ├── database/         Firestore collections, shapes, indexes, tenancy
+│   ├── agents/           AI agent behaviour, tools, approval flow
+│   ├── api/              API endpoints and contracts
+│   ├── design/           UI/UX guidelines
+│   ├── roadmap/          Milestones and planned work
+│   └── decisions/        Architecture decision records (ADRs)
+├── .github/
+│   └── workflows/        CI pipelines
+├── scripts/              One-off dev and ops scripts
 ├── AGENTS.md             This file
 ├── turbo.json            Turborepo task pipeline
-├── pnpm-workspace.yaml   Workspace globs (apps/*, packages/*)
+├── pnpm-workspace.yaml   Workspace globs (apps/*, services/*, packages/*)
 └── package.json          Root scripts; delegates to turbo
 ```
 
-Internal packages are named `@stellaros/<name>`, for example `@stellaros/shared`.
+Dependency direction: `apps/` and `services/` may import `packages/`. Packages
+never import from `apps/` or `services/`, and apps and services never import
+from each other.
+
+Internal packages are named `@stellaros/<name>`, for example `@stellaros/types`.
 
 ---
 
@@ -98,7 +115,7 @@ Internal packages are named `@stellaros/<name>`, for example `@stellaros/shared`
 - **Every external input is validated with zod** at the boundary: HTTP bodies,
   query params, route params, env vars, Firestore reads, webhook payloads,
   AI/LLM outputs and Stellar/Horizon responses that drive business logic.
-- Schemas live in `packages/shared` when both web and api use them.
+- Schemas live in `packages/types` when both web and api use them.
 
 ### Multi-tenancy (Firestore)
 - **Every Firestore document is scoped by `businessId`.** Store tenant data
