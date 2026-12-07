@@ -96,6 +96,7 @@ import { type ReactNode, useId } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { z } from "zod";
+import { DesignSystemGallery } from "./design-system-gallery";
 
 interface InvoiceRow {
   number: string;
@@ -278,6 +279,10 @@ export function ComponentGallery() {
   const disabledInputId = useId();
   return (
     <div className="space-y-12">
+      <DesignSystemGallery />
+      <p className="border-t pt-8 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+        shadcn/ui primitives
+      </p>
       <Section title="Button">
         <div className="flex flex-wrap items-center gap-3">
           <Button>Primary</Button>

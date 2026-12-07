@@ -14,6 +14,9 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { cn } from "cn";
+
+/** Re-exported so apps define columns without depending on TanStack directly. */
+export type { ColumnDef } from "@tanstack/react-table";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -164,7 +167,7 @@ export function DataTable<TData>({
         </div>
       ) : null}
 
-      <div className="overflow-hidden rounded-lg border">
+      <div className="overflow-hidden rounded-lg border [&_[data-slot=table-container]]:overflow-y-hidden">
         <Table aria-label={ariaLabel} aria-busy={loading}>
           <TableHeader className="bg-muted/40">
             {table.getHeaderGroups().map((headerGroup) => (
