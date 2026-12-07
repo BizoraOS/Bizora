@@ -20,11 +20,15 @@
     "clean": "rimraf .turbo"
   },
   "dependencies": {
+    "@stellaros/types": "workspace:*",
+    "@stellaros/utils": "workspace:*",
+    "@tanstack/react-table": "catalog:",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
     "lucide-react": "catalog:",
     "next-themes": "catalog:",
     "radix-ui": "catalog:",
+    "recharts": "catalog:",
     "sonner": "catalog:"
   },
   "peerDependencies": {
