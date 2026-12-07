@@ -29,6 +29,7 @@ on the Stellar network.
 | pnpm    | 12.26.0                     | Node 26 no longer ships Corepack, so install it with npm                                 |
 | Git     | any recent version          |                                                                                          |
 | Docker  | optional                    | only to build the API container image                                                    |
+| Java    | 21+ (e.g. Temurin)          | only for the Firestore emulator, which `pnpm test` uses for the security rules tests     |
 
 ## Quick start
 

@@ -62,6 +62,22 @@ through `env` (web) or the injected `APP_CONFIG` (api), never `process.env`.
 
 ## Emulators
 
+### Firestore security rules tests (available now)
+
+The rules (`infra/firestore.rules`) are tested against the Firestore emulator,
+which needs **Java 21+**:
+
+```sh
+pnpm --filter @stellaros/infra test        # starts the emulator, runs infra/tests, stops it
+pnpm --filter @stellaros/infra emulators   # keep an emulator running on :8080
+```
+
+`pnpm test` includes these, so it fails on machines without Java 21. CI
+installs Java automatically. The schema is documented in
+[firestore-schema.md](database/firestore-schema.md).
+
+### Full local stack (planned)
+
 > **Not set up yet.** Firestore and Firebase Auth are not wired into the code
 > yet. When they are, local development will use the
 > [Firebase Emulator Suite](https://firebase.google.com/docs/emulator-suite)

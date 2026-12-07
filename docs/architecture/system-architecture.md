@@ -117,22 +117,20 @@ exception planned is `users/{uid}` preferences (theme, last business).
 
 ### Data layout
 
-```
-users/{uid}                              profile, preferences, memberships index
-businesses/{businessId}                  name, country, currency, branding, plan
-  members/{uid}                          role, invitedBy, joinedAt        ← source of truth for roles
-  customers/{customerId}
-  invoices/{invoiceId}                   status, lines, totals (Money), memo, payment reference
-  payments/{operationId}                 Stellar op id, tx hash, amount (Money), invoiceId, matchedBy
-  agentRuns/{runId}                      input, output, status, reviewer decision
-  counters/invoiceNumber                 per-business sequence
-  wallet/primary                         public key, network, trustline status, cached balance
-custody/{businessId}                     encrypted signing key: client access denied by rules
-paymentRefs/{reference}                  memo → businessId/invoiceId lookup (API only)
-```
+The full schema (every collection, its fields, examples, access and indexes) is
+in [firestore-schema.md](../database/firestore-schema.md). In outline:
 
-Every tenant document also stores `businessId`. Ids come from `createId()` and
-validate against `BusinessIdSchema` and `UserIdSchema`.
+```
+users/{uid}                                  profile, preferences, memberships index
+  notifications/{id}                         per-user, carries businessId
+businesses/{businessId}                      name, country, currency, branding, KYC status
+  members/{uid}                              role ← source of truth for roles
+  invitations/{id}  customers/{id}  invoices/{id}  products/{id}  inventory_movements/{id}
+  payments/{operationId}  wallets/{id}  transactions/{id}  ledger_entries/{id}
+  agent_runs/{id}/agent_messages/{id}  audit_logs/{id}  counters/{name}
+wallet_secrets/{walletId}                    encrypted signing key: API only
+payment_refs/{reference}                     memo → invoice lookup: API only
+```
 
 ### Roles
 
@@ -172,34 +170,17 @@ are compact, to stay far below Firebase's 1,000-byte limit:
 - `businessId` in a URL or body is only a **selector**. It is accepted only if
   the token's claims or the membership document grant access.
 
-### Security rules (sketch)
+### Security rules
 
-```js
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{db}/documents {
-    function role(bid) { return request.auth.token.biz[bid]; }
-    function isMember(bid) { return request.auth != null && role(bid) in ['o', 'a', 'm']; }
-    function isAdmin(bid)  { return request.auth != null && role(bid) in ['o', 'a']; }
+Implemented in [`infra/firestore.rules`](../../infra/firestore.rules), with
+emulator tests in `infra/tests`:
 
-    match /users/{uid} {
-      allow read: if request.auth.uid == uid;
-      allow update: if request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['preferences']);
-    }
-    match /businesses/{bid} {
-      allow read: if isMember(bid);
-      match /customers/{id}  { allow read: if isMember(bid); }
-      match /invoices/{id}   { allow read: if isMember(bid); }
-      match /agentRuns/{id}  { allow read: if isMember(bid); }
-      match /members/{uid}   { allow read: if isMember(bid); }
-      match /payments/{id}   { allow read: if isAdmin(bid); }
-      match /wallet/{id}     { allow read: if isAdmin(bid); }
-    }
-    // custody/, paymentRefs/, counters/: no client access (no allow = deny).
-  }
-}
-```
+- Members read everyday collections (customers, invoices, products, agent
+  runs).
+- Owners and admins also read money and governance collections (payments,
+  wallets, transactions, ledger, audit logs, invitations).
+- Clients write nothing in tenant data.
+- `wallet_secrets`, `payment_refs` and `counters` are denied to every client.
 
 Rules live in `infra/firestore.rules` with emulator-based unit tests that run
 in CI. A rule change without a test is rejected in review.
@@ -251,7 +232,7 @@ sequenceDiagram
   FS-->>W: real-time listener shows the Draft
   U->>W: Send
   W->>A: POST /invoices/{id}/send
-  A->>FS: status Sent, assign memo + paymentRefs entry, add to watch set
+  A->>FS: status Sent, assign memo + payment_refs entry, add to watch set
   A->>Q: enqueue render-pdf, send-email
   Q->>A: render-pdf → upload to GCS
   Q->>A: send-email (provider key from Secret Manager)
@@ -297,7 +278,7 @@ sequenceDiagram
 
   U->>W: "Invoice Acme $2,400 for March, due in 14 days"
   W->>A: POST /businesses/{bid}/agent-runs
-  A->>FS: agentRuns/{runId} status=queued
+  A->>FS: agent_runs/{runId} status=queued
   A->>Q: enqueue run
   A-->>W: 202 { runId }
   Q->>A: execute run
@@ -306,7 +287,7 @@ sequenceDiagram
   A->>FS: run read-only tools (businessId enforced server-side)
   V-->>A: structured output (draft invoice)
   A->>A: zod-validate, flag uncertain fields
-  A->>FS: invoice (Draft, source=agent) + agentRuns/{runId} status=needs_review
+  A->>FS: invoice (Draft, source=agent) + agent_runs/{runId} status=needs_review
   FS-->>W: listener shows the draft for review
   U->>W: edit and send (normal send flow)
 ```
@@ -323,7 +304,7 @@ Each run is logged, with token and cost caps per business per day.
 - At onboarding the API generates a Stellar keypair per business. The secret
   is encrypted with a random 256-bit data key (AES-256-GCM), and the data key
   is wrapped by the Cloud KMS key `stellar-signing` (one key ring per
-  environment). The ciphertext goes in `custody/{businessId}`, which clients
+  environment). The ciphertext goes in `wallet_secrets/{walletId}`, which clients
   can never read.
 - Only the API service account has `cloudkms.cryptoKeyEncrypterDecrypter` on
   that key. The watcher and jobs cannot decrypt. Every decrypt shows up in
@@ -374,7 +355,7 @@ Target: an invoice shows **Paid within 10 s** of ledger close (PRD 3.3/4.1).
 - The document id is the **Horizon operation id**, so applying is idempotent:
   replays are no-ops.
 - Match by **memo** (a unique `SOS-XXXXXXXX` reference per invoice, looked up
-  in `paymentRefs`). In a Firestore transaction: write the payment, update
+  in `payment_refs`). In a Firestore transaction: write the payment, update
   `amountPaid` with `addMoney`, then set **Paid**, **Partially paid**, or Paid
   plus an overpayment flag. No memo or no match puts it in the **Unmatched**
   queue for an owner or admin.
