@@ -22,14 +22,13 @@ content studios. Getting paid is the hardest part of their operations.
   transfer pay?" eats hours every month.
 - **Chasing payments.** Late payment is normal, and following up is awkward,
   time-consuming and often forgotten.
-- **Tools aren't built for them.** Global invoicing software assumes local card
-  rails and bank integrations that don't exist or don't work well here.
+- **Tools aren't built for them.** Global invoicing software assumes card and
+  bank rails that work poorly here.
 
 **Opportunity:** USDC on Stellar settles in seconds for a fraction of a cent,
 holds its dollar value, and can be received with nothing more than an
-internet connection. StellarOS combines this with simple invoicing and an AI
-agent that handles the busywork. It is a business operating system that
-starts with getting paid.
+internet connection. StellarOS pairs this with simple invoicing and an AI
+agent for the busywork: a business OS that starts with getting paid.
 
 ## 2. Target users
 
@@ -39,18 +38,18 @@ Egypt and other emerging markets with the same pain. **[Assumption A1]**
 
 ### Personas
 
-**Adaeze, the Owner.** Runs a 6-person brand-design agency in Lagos. 80% of
+**Adaeze, the Owner (role: `owner`).** Runs a 6-person brand-design agency in Lagos. 80% of
 revenue comes from UK and US clients. Loses about a week a month to invoicing,
 chasing and reconciling. She wants to be paid fast, in dollars, and to see
 cash flow at a glance. She approves anything involving money. Comfortable
 with fintech apps, new to crypto.
 
-**Tunde, the Accountant / Bookkeeper.** A freelance accountant serving eight
+**Tunde, the Accountant / Bookkeeper (role: `admin`).** A freelance accountant serving eight
 SMEs. He needs clean, exportable records of invoices and payments, with
 on-chain proof, for monthly books and tax. He needs read access to
 everything, but must never be able to move money.
 
-**Chidi, the Staff member.** Account manager at Adaeze's agency. He creates
+**Chidi, the Staff member (role: `member`).** Account manager at Adaeze's agency. He creates
 customers and drafts and sends invoices for his projects, and wants to know
 when a client has paid. He should not see the company balance or be able to
 withdraw funds. **[Assumption A2]**
@@ -81,8 +80,10 @@ withdraw funds. **[Assumption A2]**
 | F5  | **Dashboard**                | Outstanding, paid, overdue, balance, and recent activity                                           |
 | F6  | **Invoice Agent**            | AI drafts invoices from plain language and drafts reminders. Humans review before anything is sent |
 
-**Roles:** Owner (everything), Accountant (read all and export, no money
-movement), Staff (customers and invoices only).
+**Roles:** `owner` (everything, including withdrawals), `admin` (runs the
+business: reads payments and balance, exports, manages members; cannot
+withdraw), `member` (customers, invoices and the agent only). See
+[system architecture §3](../architecture/system-architecture.md#3-multi-tenancy-model).
 
 ## 5. Post-MVP scope
 
@@ -99,7 +100,6 @@ movement), Staff (customers and invoices only).
 - **Payments:** fiat off-ramp to local bank accounts via Stellar anchors, card
   payments, recurring invoices, payment links without an invoice, multi-sig for
   large withdrawals.
-- **Markets:** more countries, languages and currencies.
 
 ## 6. Explicitly out of scope
 
@@ -136,17 +136,17 @@ movement), Staff (customers and invoices only).
 
 **1.4** As an owner, I want to invite teammates with a role so they can help without excess access.
 
-- Invite by email as Accountant or Staff. Invites expire after 7 days.
-- Permissions are enforced server-side: Staff cannot see the balance or withdraw; Accountant cannot withdraw.
+- Invite by email as `admin` or `member`. Invites expire after 7 days.
+- Permissions are enforced server-side and in Firestore rules: members cannot see the balance or withdraw; admins cannot withdraw.
 
 ### F2. Customers
 
-**2.1** As staff, I want to add a customer so I can invoice them.
+**2.1** As a member, I want to add a customer so I can invoice them.
 
 - Required: name and email. Optional: company, address, country, tax ID, notes, default currency.
 - Duplicate email within a business shows a warning.
 
-**2.2** As staff, I want to find a customer and see their history.
+**2.2** As a member, I want to find a customer and see their history.
 
 - Search by name, company or email. Results appear in under 1 s for 1,000 customers.
 - The customer page lists invoices with status and totals: outstanding, paid, overdue.
@@ -157,13 +157,13 @@ movement), Staff (customers and invoices only).
 
 ### F3. Invoices
 
-**3.1** As staff, I want to create an invoice from line items.
+**3.1** As a member, I want to create an invoice from line items.
 
 - Line items have description, quantity and unit price. Totals are computed exactly (no floating point), with optional tax and discount.
 - Auto-numbered per business (e.g. INV-0001), with issue date, due date and currency (USD or USDC).
 - Saved as **Draft** until sent.
 
-**3.2** As staff, I want to send an invoice so the client can pay it.
+**3.2** As a member, I want to send an invoice so the client can pay it.
 
 - Sending emails the customer a branded message with a PDF and a link to a public payment page.
 - Status becomes **Sent**. Sent invoices are read-only; changes require void and reissue.
@@ -178,7 +178,7 @@ movement), Staff (customers and invoices only).
 - Statuses: Draft → Sent → (Partially paid) → Paid, or Overdue after the due date, or Void.
 - Every status change is timestamped in the invoice's activity history.
 
-**3.5** As an accountant, I want to export invoices.
+**3.5** As an admin (e.g. the accountant), I want to export invoices.
 
 - CSV export filtered by date range and status, including transaction hashes for payments.
 
@@ -193,11 +193,11 @@ movement), Staff (customers and invoices only).
 **4.2** As an owner, I want to see my balance and transaction history.
 
 - Shows USDC balance, plus each transaction with date, amount, counterparty, linked invoice and a link to a block explorer.
-- Hidden from Staff.
+- Hidden from members.
 
 **4.3** As an owner, I want to withdraw USDC to my own address, safely.
 
-- Only Owners can create and approve withdrawals.
+- Only owners can create and approve withdrawals.
 - A confirmation screen shows the exact amount, destination address, memo and network fee. Approval requires re-authentication.
 - The API re-verifies that the proposal is unchanged before signing, and records who approved it, when and the transaction hash.
 - First-time destination addresses need a second confirmation. **[Assumption A5]**
@@ -206,13 +206,13 @@ movement), Staff (customers and invoices only).
 
 **5.1** As an owner, I want to see the health of my business at a glance.
 
-- Cards: total outstanding, overdue (count and amount), paid this month, and USDC balance (Owner and Accountant only).
+- Cards: total outstanding, overdue (count and amount), paid this month, and USDC balance (owner and admin only).
 - Recent activity: invoices sent, payments received, agent actions awaiting review.
 - Loads in under 2 s at p75 on a 4G connection.
 
-**5.2** As staff, I want to see my own work.
+**5.2** As a member, I want to see my own work.
 
-- Staff see their invoices and statuses, with no balances.
+- Members see their invoices and statuses, with no balances.
 
 ### F6. Invoice Agent
 
@@ -248,8 +248,7 @@ movement), Staff (customers and invoices only).
 | Trust          | Funds lost to platform security incidents                      | 0                          |
 | Satisfaction   | Owner NPS                                                      | ≥ 40                       |
 
-Targets are starting hypotheses, to be revisited after the first 50
-businesses. **[Assumption A7]**
+Targets are hypotheses, revisited after 50 businesses. **[Assumption A7]**
 
 ## 9. Risks and mitigations
 
@@ -268,7 +267,7 @@ businesses. **[Assumption A7]**
 ## 10. Open questions
 
 - **A1** Launch market: Nigeria only, or several countries at once?
-- **A2** Can Staff see payments for their own invoices?
+- **A2** Can members see payments for their own invoices?
 - **A3** Is a naira off-ramp required for MVP?
 - **A4** KYC: in-house or a provider, and is it required before receiving or only before withdrawing?
 - **A5** Withdrawal limits, cooling-off periods or address allowlists?

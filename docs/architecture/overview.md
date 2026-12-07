@@ -1,8 +1,10 @@
 # Architecture overview
 
 StellarOS is a multi-tenant web application. A Next.js frontend talks to a
-NestJS API, both on Google Cloud Run. The API is the only component that
-touches business data, AI models or money.
+NestJS API, both on Google Cloud Run. The web reads the user's own business
+data directly from Firestore under security rules. Every write, AI call and
+Stellar action goes through the API ([ADR 0006](../decisions/0006-web-reads-firestore-directly.md)).
+The detailed design is in [system architecture](system-architecture.md).
 
 > **Status (2026-12-07):** the web app shell, API foundation (config,
 > validation, errors, logging, health), shared packages and design system are

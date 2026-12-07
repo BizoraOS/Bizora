@@ -231,6 +231,13 @@ A workspace config may add only what is local to it, such as `outDir`,
 - Every query filters by `businessId`. Firestore security rules must enforce the
   same boundary. A query that can return another business's data is a
   critical bug.
+- Roles are `owner`, `admin` and `member`, carried in Firebase custom claims
+  (`biz: { [businessId]: "o" | "a" | "m" }`) with `members/{uid}` as the source
+  of truth. Only owners withdraw funds.
+- The web may **read** from Firestore directly under security rules. **All
+  writes**, every Stellar action and every AI call go through the API. Clients
+  never write tenant data. Every rules change needs an emulator test. See
+  `docs/architecture/system-architecture.md` and ADR 0006.
 
 ### Secrets
 

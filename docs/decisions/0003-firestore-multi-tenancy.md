@@ -1,6 +1,7 @@
 # 0003. Use Firestore, with every document scoped by `businessId`
 
-- **Status:** Accepted (not yet implemented)
+- **Status:** Accepted (not yet implemented). Client reads amended by
+  [ADR 0006](0006-web-reads-firestore-directly.md).
 - **Date:** 2026-12-06
 
 ## Context
