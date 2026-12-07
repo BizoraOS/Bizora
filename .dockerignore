@@ -1,0 +1,18 @@
+# Keep the build context small and free of secrets.
+.git
+.husky
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+contracts/target
+
+# Never send env files or credentials into an image.
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/service-account*.json
