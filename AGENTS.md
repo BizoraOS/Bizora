@@ -21,7 +21,7 @@ AI agents do routine work such as drafting invoices, chasing overdue payments,
 categorising transactions and flagging low stock. **Humans stay in control of
 money.** Agents propose and humans approve.
 
-The repository is named `Bizora`. The product is named StellarOS.
+The repository is `BizoraOS/StellarOS` (formerly `BizoraOS/Bizora`).
 
 ---
 
@@ -83,7 +83,12 @@ layout. Do not add new top-level folders without confirming first.
 │           ├── hooks/        Shared React hooks
 │           └── styles/       Global CSS (Tailwind entry)
 ├── services/
-│   └── api/              NestJS backend, deployed to Cloud Run
+│   └── api/              NestJS backend, deployed to Cloud Run (Dockerfile here)
+│       └── src/
+│           ├── modules/      One folder per feature (e.g. health/, invoices/)
+│           ├── common/       filters, pipes, middleware, guards, interceptors, decorators
+│           ├── config/       env.ts (zod env schema), logger and app info
+│           └── main.ts       Bootstrap: helmet, CORS, request id, Swagger (non-prod)
 ├── packages/
 │   ├── ui/               Shared React components (shadcn-based)
 │   ├── types/            Shared TypeScript types and zod schemas
@@ -150,9 +155,28 @@ A workspace config may add only what is local to it, such as `outDir`,
   query params, route params, env vars, Firestore reads, webhook payloads,
   AI/LLM outputs and Stellar/Horizon responses that drive business logic.
 - Schemas live in `packages/types` when both web and api use them.
-- Read env vars only through the app's validated `env` object
-  (`apps/web/src/lib/env.ts`), never `process.env` directly. A new variable goes
-  in the schema and in `.env.example`, with a comment, in the same commit.
+- Read env vars only through the app's validated config: `env` in
+  `apps/web/src/lib/env.ts`, and the `APP_CONFIG` provider from
+  `services/api/src/config/env.ts`. Never read `process.env` directly. A new
+  variable goes in the schema and in `.env.example`, with a comment, in the
+  same commit.
+- API request DTOs are zod schemas wrapped with `zodDto()`
+  (`services/api/src/common/pipes/zod-dto.ts`). Use `z.strictObject` for
+  bodies so unknown keys are rejected. The global `ZodValidationPipe` runs
+  them. Do not add class-validator.
+
+### API errors
+
+- Every API error has one shape:
+  `{ error: { code, message, details?, requestId } }`. The global
+  `AllExceptionsFilter` produces it.
+- Throw Nest `HttpException`s. Pass `{ code, message, details }` for a
+  domain-specific code (e.g. `INVOICE_ALREADY_PAID`). Otherwise the code is
+  derived from the status (`NOT_FOUND`, `TOO_MANY_REQUESTS`).
+- Unknown errors become `500 INTERNAL_ERROR` with a generic message. Internals
+  are only logged, never returned.
+- Every request has an id (`X-Request-Id` in and out) that appears on every log
+  line and every error response.
 
 ### Multi-tenancy (Firestore)
 
@@ -203,19 +227,20 @@ A workspace config may add only what is local to it, such as `outDir`,
 Run these from the repo root. Use the Node version in `.nvmrc` (`nvm use`) and
 pnpm 12 (`corepack enable`).
 
-| Task                      | Command                                    |
-| ------------------------- | ------------------------------------------ |
-| Install                   | `pnpm install`                             |
-| Dev (all apps)            | `pnpm dev`                                 |
-| Dev (one app)             | `pnpm --filter <name> dev`                 |
-| Lint                      | `pnpm lint`                                |
-| Typecheck                 | `pnpm typecheck`                           |
-| Test                      | `pnpm test`                                |
-| Build                     | `pnpm build`                               |
-| Clean build output        | `pnpm clean`                               |
-| Format / check formatting | `pnpm format` / `pnpm format:check`        |
-| Build contracts           | `stellar contract build` (in `contracts/`) |
-| Test contracts            | `cargo test` (in `contracts/`)             |
+| Task                      | Command                                                      |
+| ------------------------- | ------------------------------------------------------------ |
+| Install                   | `pnpm install`                                               |
+| Dev (all apps)            | `pnpm dev`                                                   |
+| Dev (one app)             | `pnpm --filter <name> dev`                                   |
+| Lint                      | `pnpm lint`                                                  |
+| Typecheck                 | `pnpm typecheck`                                             |
+| Test                      | `pnpm test`                                                  |
+| Build                     | `pnpm build`                                                 |
+| Clean build output        | `pnpm clean`                                                 |
+| Format / check formatting | `pnpm format` / `pnpm format:check`                          |
+| API Docker image          | `docker build -f services/api/Dockerfile -t stellaros-api .` |
+| Build contracts           | `stellar contract build` (in `contracts/`)                   |
+| Test contracts            | `cargo test` (in `contracts/`)                               |
 
 Every turbo-backed root script (`dev`, `build`, `lint`, `typecheck`, `test`,
 `clean`) runs the same-named script in each workspace package. `format` runs
