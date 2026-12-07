@@ -12,10 +12,15 @@
     "./eslint/react": "./eslint/react.js",
     "./eslint/next": "./eslint/next.js",
     "./eslint/nest": "./eslint/nest.js",
-    "./prettier": "./prettier.js"
+    "./prettier": "./prettier.js",
+    "./tsdown": {
+      "types": "./tsdown.d.ts",
+      "default": "./tsdown.js"
+    }
   },
   "scripts": {
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "clean": "rimraf .turbo"
   },
   "dependencies": {
@@ -29,6 +34,7 @@
   "devDependencies": {
     "eslint": "catalog:",
     "rimraf": "catalog:",
+    "tsdown": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

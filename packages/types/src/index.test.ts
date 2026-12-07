@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { ApiErrorSchema, BusinessIdSchema, MoneySchema } from "./index.js";
+
+describe("MoneySchema", () => {
+  it("accepts integer minor-unit strings and rejects anything float-like", () => {
+    expect(MoneySchema.parse({ amount: "1999", currency: "USD" })).toEqual({
+      amount: "1999",
+      currency: "USD",
+    });
+    expect(
+      MoneySchema.safeParse({ amount: "-50", currency: "USDC" }).success,
+    ).toBe(true);
+
+    for (const amount of ["19.99", "1e3", "007", "-0", "", " 1"]) {
+      expect(MoneySchema.safeParse({ amount, currency: "USD" }).success).toBe(
+        false,
+      );
+    }
+    expect(
+      MoneySchema.safeParse({ amount: 1999, currency: "USD" }).success,
+    ).toBe(false);
+    expect(
+      MoneySchema.safeParse({ amount: "1", currency: "usd" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("ids and ApiError", () => {
+  it("rejects ids that are not Firestore-safe", () => {
+    expect(BusinessIdSchema.safeParse("biz_123-AbC").success).toBe(true);
+    expect(BusinessIdSchema.safeParse("a/b").success).toBe(false);
+    expect(BusinessIdSchema.safeParse("..").success).toBe(false);
+  });
+
+  it("matches the API error envelope", () => {
+    const body = {
+      error: { code: "NOT_FOUND", message: "Cannot GET /x", requestId: "r1" },
+    };
+    expect(ApiErrorSchema.parse(body)).toEqual(body);
+    expect(ApiErrorSchema.safeParse({ message: "nope" }).success).toBe(false);
+  });
+});

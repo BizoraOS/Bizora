@@ -1,8 +1,4 @@
 {
   "extends": "@stellaros/config/tsconfig/library.json",
-  "compilerOptions": {
-    "outDir": "dist",
-    "rootDir": "src"
-  },
-  "include": ["src"]
+  "include": ["src", "tsdown.config.ts"]
 }
