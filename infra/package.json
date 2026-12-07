@@ -1,0 +1,25 @@
+{
+  "name": "@stellaros/infra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "firebase emulators:exec --only firestore --project demo-stellaros \"vitest run\"",
+    "emulators": "firebase emulators:start --only firestore --project demo-stellaros",
+    "clean": "rimraf .turbo"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "catalog:",
+    "@stellaros/config": "workspace:*",
+    "@stellaros/types": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "firebase": "catalog:",
+    "firebase-tools": "catalog:",
+    "rimraf": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,95 @@
+rules_version = '2';
+
+// StellarOS Firestore security rules. Design: docs/database/firestore-schema.md.
+//
+// - Clients READ tenant data directly, gated by Firebase custom claims:
+//   request.auth.token.biz = { [businessId]: "o" | "a" | "m" } (owner, admin, member).
+// - Clients never WRITE tenant data: every write goes through the API (Admin SDK, which
+//   bypasses these rules). The only client writes are a user's own preferences and
+//   marking their own notifications read.
+// - Anything not explicitly allowed is denied (wallet_secrets, payment_refs, counters, …).
+// Every change here needs a test in infra/tests/firestore.rules.test.ts.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function roleIn(businessId, roles) {
+      return signedIn()
+        && request.auth.token.biz is map
+        && request.auth.token.biz.get(businessId, null) in roles;
+    }
+
+    // Any role in the business.
+    function isMember(businessId) {
+      return roleIn(businessId, ['o', 'a', 'm']);
+    }
+
+    // owner or admin: may see money (payments, wallets, transactions, ledger, audit logs).
+    function isAdmin(businessId) {
+      return roleIn(businessId, ['o', 'a']);
+    }
+
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // ---- Users ---------------------------------------------------------------------------
+
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+
+      // A user may change only their own preferences (theme, locale).
+      allow update: if signedIn() && request.auth.uid == uid
+        && onlyChanges(['preferences', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.preferences.keys().hasOnly(['theme', 'locale'])
+        && request.resource.data.preferences.theme in ['light', 'dark', 'system']
+        && request.resource.data.preferences.locale is string
+        && request.resource.data.preferences.locale.size() <= 35;
+
+      match /notifications/{notificationId} {
+        allow read: if signedIn() && request.auth.uid == uid;
+
+        // Mark as read: set readAt once, to the server time.
+        allow update: if signedIn() && request.auth.uid == uid
+          && resource.data.readAt == null
+          && onlyChanges(['readAt', 'updatedAt'])
+          && request.resource.data.readAt == request.time
+          && request.resource.data.updatedAt == request.time;
+      }
+    }
+
+    // ---- Businesses (tenant data) --------------------------------------------------------
+
+    match /businesses/{businessId} {
+      allow read: if isMember(businessId);
+
+      // Visible to every member.
+      match /members/{uid}                  { allow read: if isMember(businessId); }
+      match /customers/{customerId}         { allow read: if isMember(businessId); }
+      match /invoices/{invoiceId}           { allow read: if isMember(businessId); }
+      match /products/{productId}           { allow read: if isMember(businessId); }
+      match /inventory_movements/{moveId}   { allow read: if isMember(businessId); }
+      match /agent_runs/{runId} {
+        allow read: if isMember(businessId);
+        match /agent_messages/{messageId}   { allow read: if isMember(businessId); }
+      }
+
+      // Money and governance: owners and admins only.
+      match /payments/{paymentId}           { allow read: if isAdmin(businessId); }
+      match /wallets/{walletId}             { allow read: if isAdmin(businessId); }
+      match /transactions/{transactionId}   { allow read: if isAdmin(businessId); }
+      match /ledger_entries/{entryId}       { allow read: if isAdmin(businessId); }
+      match /audit_logs/{logId}             { allow read: if isAdmin(businessId); }
+      match /invitations/{invitationId}     { allow read: if isAdmin(businessId); }
+
+      // counters/{name}: API only (no rule, so denied).
+    }
+
+    // wallet_secrets/{walletId} and payment_refs/{reference}: API only (no rule, so denied).
+  }
+}

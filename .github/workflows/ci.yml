@@ -36,6 +36,19 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
+      - name: Set up Java (Firestore emulator for security rules tests)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Cache Firebase emulators
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: firebase-emulators-${{ runner.os }}-
+
       - name: Install
         run: pnpm install --frozen-lockfile
 
