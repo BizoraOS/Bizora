@@ -407,7 +407,7 @@ issue; **(cut n)** marks tasks that shrink or disappear under that cut.
 - [ ] 45. Production project, mainnet config, Horizon/RPC provider, Circle USDC: **1.5**
 - [ ] 46. Observability: tracing, alerts, uptime checks, dashboards: **1.5**
 - [ ] 47. Security hardening: App Check, Cloud Armor, rules review, `pnpm audit`: **2**
-- [ ] 48. Accessibility + contrast audit and fixes; write `design-system.md` (#3) if not yet done: **1.5**
+- [ ] 48. Accessibility audit (keyboard, screen reader, zoom) and fixes; token contrast is already measured in design-system.md: **1.5**
 - [ ] 49. Landing page + legal pages (terms, privacy): **1.5**
 - [ ] 50. Testnet beta with 5–10 businesses; fix what they find: **3**
 - [ ] 51. Runbooks (incident, key rotation, watcher outage) + Firestore PITR/backups: **1**

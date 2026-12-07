@@ -79,7 +79,8 @@
   --accent-foreground: var(--neutral-12);
   --destructive: var(--danger);
   --border: var(--neutral-6);
-  --input: var(--neutral-7);
+  /* Field borders need 3:1 against the surface (WCAG 1.4.11); card hairlines are decorative. */
+  --input: oklch(0.66 0.008 286);
   --ring: var(--primary);
 
   --chart-1: var(--primary);
@@ -125,7 +126,8 @@
   --neutral-12: oklch(0.96 0.002 286);
 
   --primary: oklch(0.62 0.16 274);
-  --primary-foreground: oklch(0.985 0 0);
+  /* Near-black: white on this lighter indigo is only 3.6:1 (fails AA). */
+  --primary-foreground: oklch(0.16 0.02 274);
   --primary-subtle: oklch(0.25 0.06 274);
   --primary-subtle-foreground: oklch(0.82 0.09 274);
 
@@ -160,7 +162,7 @@
   --accent-foreground: var(--neutral-12);
   --destructive: var(--danger);
   --border: var(--neutral-6);
-  --input: var(--neutral-7);
+  --input: oklch(0.5 0.01 286);
   --ring: var(--primary);
 
   --chart-1: var(--primary);

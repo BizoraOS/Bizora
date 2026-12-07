@@ -5,17 +5,14 @@
 - **Date:** 2026-12-07
 - **Related:** [PRD](../roadmap/prd.md), [API spec](../api/api-spec.md),
   [agents](../agents/agents.md), [AGENTS.md → UI](../../AGENTS.md).
-- **Design system:** `docs/design/design-system.md` is not written yet
-  ([issue #3](https://github.com/BizoraOS/StellarOS/issues/3)). Until it is,
-  the source of truth is the UI section of AGENTS.md, the tokens in
-  `packages/ui/src/styles/globals.css`, and the components in
-  `packages/ui/src/components`, shown at `/dev/components`.
+- **Design system:** [design-system.md](design-system.md) (tokens and
+  components), shown live at `/dev/components`.
 
 ## Principles
 
 1. **Calm and certain.** Every screen answers "what's owed, what's paid, what
-   needs me" without noise. Neutral grays, one indigo accent, hairline borders
-   and generous spacing.
+   needs me" without noise. Dense but readable: neutral grays, one indigo
+   accent, hairline borders, tabular numbers.
 2. **Money is never ambiguous.** Amounts always show their currency, use
    tabular numbers, and come from `formatMoney`. Statuses use words, never
    color alone.
@@ -36,10 +33,15 @@
 - `Card`, `Table`, `Tabs`, `Badge`, `Avatar`, `Separator`, `Skeleton`
 - `Dialog`, `Sheet`, `DropdownMenu`, `Tooltip`
 - `Toaster` / `toast` (Sonner)
-- `ThemeProvider`, `ThemeToggle`
+- `ThemeProvider`, `ThemeToggle`, `Checkbox`
+- Design-system components: `PageHeader`, `StatCard`, `DataTable`,
+  `EmptyState`, `LoadingState` + skeletons, `StatusBadge`, `MoneyDisplay`,
+  `AddressDisplay`, `LineChart` / `BarChart` / `AreaChart`
+  ([design-system.md](design-system.md))
 
-**Planned in open issues:** `EmptyState` ([#1](https://github.com/BizoraOS/StellarOS/issues/1)),
-`InvoiceStatusBadge` and `Money` ([#2](https://github.com/BizoraOS/StellarOS/issues/2)).
+Where page descriptions below say `Money` or `InvoiceStatusBadge`, use
+`MoneyDisplay` and `StatusBadge` (with the invoice status mapping in
+design-system.md).
 
 **To add with the shadcn CLI** before the pages that need them:
 
@@ -697,9 +699,9 @@ Common states, unless a page says otherwise:
 **Contrast and color**
 
 - Text contrast ≥ 4.5:1 (≥ 3:1 for large text and UI boundaries) in **both
-  themes**. Run every token pair (`foreground`/`background`,
-  `muted-foreground`/`card`, `primary-foreground`/`primary`) through a
-  contrast check before release, and add the results to design-system.md.
+  themes**. The current tokens are measured and pass; the ratios are in
+  [design-system.md → Contrast](design-system.md#contrast). Re-measure
+  whenever a color token changes.
 - Never rely on color alone. Statuses always include text (Badge labels),
   overdue amounts also say "overdue", and charts (post-MVP) use patterns or
   labels in addition to `chart-*` colors.

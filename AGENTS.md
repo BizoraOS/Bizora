@@ -197,11 +197,19 @@ A workspace config may add only what is local to it, such as `outDir`,
   both `components.json` files and writes into `packages/ui`. Afterwards, move
   any dependency it added to `apps/web` into `packages/ui` and pin it in the
   catalog.
-- Style: calm neutral grays, one indigo accent (`primary`), hairline borders
-  instead of heavy shadows, generous spacing. Use theme tokens only
-  (`bg-background`, `text-muted-foreground`, `border`, `bg-primary`, …), never
-  raw colors like `bg-gray-100` or hex values, so light and dark mode both
-  work. Tokens are defined in `packages/ui/src/styles/globals.css`.
+- Style: dense but readable, quiet colors, sharp typography (think Stripe
+  Dashboard, Linear, Vercel). Neutral grays, one indigo accent (`primary`),
+  status colors only for meaning (`success`, `warning`, `danger`, `info`),
+  hairline borders instead of shadows. Use semantic tokens only
+  (`bg-background`, `text-muted-foreground`, `border`, `bg-success-subtle`, …),
+  never raw colors like `bg-gray-100` or hex values, so light and dark mode
+  both work. Tokens and components are documented in
+  [docs/design/design-system.md](docs/design/design-system.md).
+- Build pages from the design-system components: `PageHeader`, `StatCard`,
+  `DataTable`, `EmptyState`, skeletons, `StatusBadge`, `MoneyDisplay` (every
+  amount), `AddressDisplay` (every wallet address), and the chart wrappers.
+  Changing a color token means re-checking contrast (≥ 4.5:1 text, ≥ 3:1 field
+  borders).
 - Forms: `Field` components + react-hook-form `Controller` + `zodResolver`
   (see the gallery). The old shadcn `<Form>` wrapper is not used.
 - Toasts: `import { toast } from "@stellaros/ui/components/sonner"`.
