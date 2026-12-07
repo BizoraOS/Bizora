@@ -10,5 +10,8 @@ export default defineConfig(base, {
       "error",
       { allowWithDecorator: true },
     ],
+    // Nest declares option bags (e.g. NestApplicationOptions) as classes but
+    // expects plain object literals, so this rule misfires on idiomatic Nest code.
+    "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
   },
 });

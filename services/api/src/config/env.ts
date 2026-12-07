@@ -1,0 +1,42 @@
+import { z } from "zod";
+
+/** Comma-separated origins, e.g. "http://localhost:3000,https://app.example.com". */
+const originList = z
+  .string()
+  .transform((value) =>
+    value
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter((origin) => origin.length > 0),
+  )
+  .pipe(z.array(z.url()).min(1));
+
+/**
+ * Environment variables for services/api. Keep in sync with .env.example.
+ * Variables without a default are required: startup fails if any is missing or invalid.
+ */
+export const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]),
+  PORT: z.coerce.number().int().min(1).max(65535),
+  CORS_ORIGINS: originList,
+  LOG_LEVEL: z
+    .enum(["fatal", "error", "warn", "info", "debug", "trace"])
+    .default("info"),
+  THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
+  THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
+});
+
+export type AppConfig = z.infer<typeof envSchema>;
+
+/** Injection token for the validated AppConfig. */
+export const APP_CONFIG = Symbol("APP_CONFIG");
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const result = envSchema.safeParse(env);
+  if (!result.success) {
+    throw new Error(
+      `Invalid environment variables in services/api:\n${z.prettifyError(result.error)}`,
+    );
+  }
+  return result.data;
+}
