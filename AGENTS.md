@@ -125,8 +125,14 @@ and depend on each other with `"workspace:*"`. Library packages are bundled to
 same output runs in the browser, Next.js server and Node) and expose only that
 through `exports`. That is why `lint`, `typecheck`, `test` and `dev` in
 `turbo.json` depend on `^build`. Each library has a colocated
-`src/*.test.ts` Vitest suite. `@stellaros/ui` also exports
-`@stellaros/ui/styles.css` as source, so the app's Tailwind compiles it.
+`src/*.test.ts` Vitest suite.
+
+**Exception: `@stellaros/ui` is consumed as source**, following the shadcn
+monorepo layout. It has no build step. `apps/web` compiles it via
+`transpilePackages`, which keeps each component's `"use client"` boundary, and
+the shadcn CLI edits the source in place. Import per component:
+`@stellaros/ui/components/button`, plus `@stellaros/ui/globals.css`
+(Tailwind and the theme).
 
 ### Shared configs (`packages/config`)
 
@@ -183,6 +189,25 @@ A workspace config may add only what is local to it, such as `outDir`,
   are only logged, never returned.
 - Every request has an id (`X-Request-Id` in and out) that appears on every log
   line and every error response.
+
+### UI
+
+- Components live in `packages/ui/src/components` (shadcn `radix-nova` style).
+  Add one with `pnpm dlx shadcn@latest add <name> -c apps/web`. The CLI reads
+  both `components.json` files and writes into `packages/ui`. Afterwards, move
+  any dependency it added to `apps/web` into `packages/ui` and pin it in the
+  catalog.
+- Style: calm neutral grays, one indigo accent (`primary`), hairline borders
+  instead of heavy shadows, generous spacing. Use theme tokens only
+  (`bg-background`, `text-muted-foreground`, `border`, `bg-primary`, …), never
+  raw colors like `bg-gray-100` or hex values, so light and dark mode both
+  work. Tokens are defined in `packages/ui/src/styles/globals.css`.
+- Forms: `Field` components + react-hook-form `Controller` + `zodResolver`
+  (see the gallery). The old shadcn `<Form>` wrapper is not used.
+- Toasts: `import { toast } from "@stellaros/ui/components/sonner"`.
+- `/dev/components` (dev only) shows every component in light and dark. A route
+  file named `page.dev.tsx` exists only under `next dev` and is never built
+  for production. Add new components to the gallery.
 
 ### Money
 
