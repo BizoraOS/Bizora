@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createId } from "@stellaros/utils";
 import type { NextFunction, Request, Response } from "express";
 
 const VALID_REQUEST_ID = /^[\w-]{1,128}$/;
@@ -6,7 +6,7 @@ const VALID_REQUEST_ID = /^[\w-]{1,128}$/;
 /**
  * Assigns req.id and the X-Request-Id response header. Registered in main.ts so it runs
  * before body parsing: even a request with a malformed body gets an id. Reuses a
- * well-formed incoming X-Request-Id (e.g. from the web app), otherwise mints a UUID.
+ * well-formed incoming X-Request-Id (e.g. from the web app), otherwise mints one.
  */
 export function requestIdMiddleware(
   req: Request,
@@ -17,7 +17,7 @@ export function requestIdMiddleware(
   const id =
     incoming !== undefined && VALID_REQUEST_ID.test(incoming)
       ? incoming
-      : randomUUID();
+      : createId();
   req.id = id;
   res.setHeader("X-Request-Id", id);
   next();

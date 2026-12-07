@@ -7,18 +7,9 @@ import {
   Logger,
 } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
+import type { ApiError } from "@stellaros/types";
 import type { Request } from "express";
 import { z } from "zod";
-
-/** The only error shape the API returns. */
-export interface ErrorResponse {
-  error: {
-    code: string;
-    message: string;
-    details?: unknown;
-    requestId: string;
-  };
-}
 
 interface NormalizedError {
   status: number;
@@ -56,7 +47,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       this.logger.error({ err: exception }, message);
     }
 
-    const body: ErrorResponse = {
+    const body: ApiError = {
       error: {
         code,
         message,
