@@ -1,1 +1,2 @@
-@import "tailwindcss";
+/* Tailwind, the StellarOS theme and the shared components' styles. App-only styles go below. */
+@import "@stellaros/ui/globals.css";
