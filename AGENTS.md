@@ -268,7 +268,7 @@ A workspace config may add only what is local to it, such as `outDir`,
 ## 5. Commands
 
 Run these from the repo root. Use the Node version in `.nvmrc` (`nvm use`) and
-pnpm 12 (`corepack enable`).
+pnpm 12 (`npm install -g pnpm@12.26.0`; Node 26 no longer ships Corepack).
 
 | Task                      | Command                                                      |
 | ------------------------- | ------------------------------------------------------------ |
