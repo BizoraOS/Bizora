@@ -167,8 +167,10 @@ are compact, to stay far below Firebase's 1,000-byte limit:
 - **The API re-checks** role and membership on every request (`members/{uid}`
   in the same transaction for sensitive actions such as withdrawals). Claims
   are an optimisation and a defense for rules, never the only check for money.
-- `businessId` in a URL or body is only a **selector**. It is accepted only if
-  the token's claims or the membership document grant access.
+- The business is selected with the **`X-Business-Id` header** and accepted
+  only if the token's claims (or, for sensitive endpoints, the membership
+  document) grant access. Services never take `businessId` from the URL or
+  body. See the [API spec](../api/api-spec.md#authentication).
 
 ### Security rules
 
@@ -200,7 +202,7 @@ sequenceDiagram
   U->>W: Sign in (email link or Google)
   W->>FA: signIn…()
   FA-->>W: ID token (claims: biz map)
-  W->>A: GET /me (Bearer ID token)
+  W->>A: GET /v1/me (Bearer ID token)
   A->>FA: verifyIdToken (checks revocation)
   A->>FS: read users/{uid}, memberships
   alt first login
@@ -224,14 +226,14 @@ sequenceDiagram
   participant GCS as Cloud Storage
 
   U->>W: Fill form (react-hook-form + zod)
-  W->>A: POST /businesses/{bid}/invoices (Bearer)
+  W->>A: POST /v1/invoices (Bearer, X-Business-Id, Idempotency-Key)
   A->>A: verify token, role ≥ member, zod-validate DTO
   A->>A: compute totals with @stellaros/utils (BigInt)
   A->>FS: transaction: next number from counters, write invoice (Draft)
   A-->>W: 201 { invoiceId }
   FS-->>W: real-time listener shows the Draft
   U->>W: Send
-  W->>A: POST /invoices/{id}/send
+  W->>A: POST /v1/invoices/{id}/send
   A->>FS: status Sent, assign memo + payment_refs entry, add to watch set
   A->>Q: enqueue render-pdf, send-email
   Q->>A: render-pdf → upload to GCS
@@ -251,14 +253,14 @@ sequenceDiagram
   actor O as Owner
 
   P->>W: Open payment link
-  W->>A: GET /public/pay/{token} (rate-limited, no auth)
+  W->>A: GET /v1/public/pay/{publicLinkId} (rate-limited, no auth)
   A-->>W: business, amount, destination G…, memo, SEP-7 URI
   P->>H: Pay USDC from own wallet (destination + memo)
   H-->>PW: payment event (SSE stream on destination account)
   PW->>PW: validate (asset = USDC issuer, amount, zod)
   PW->>FS: transaction: payments/{opId} (idempotent), match memo → invoice, status Paid or Partially paid
   FS-->>O: dashboard updates in real time
-  W->>A: poll GET /public/pay/{token}/status
+  W->>A: poll GET /v1/public/pay/{publicLinkId}/status
   A-->>W: Paid ✓
 ```
 
@@ -277,7 +279,7 @@ sequenceDiagram
   participant FS as Firestore
 
   U->>W: "Invoice Acme $2,400 for March, due in 14 days"
-  W->>A: POST /businesses/{bid}/agent-runs
+  W->>A: POST /v1/agent-runs (X-Business-Id)
   A->>FS: agent_runs/{runId} status=created
   A->>Q: enqueue run
   A-->>W: 202 { runId }

@@ -343,7 +343,7 @@ send after review.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> created: POST /agent-runs (validated, limits checked)
+  [*] --> created: POST /v1/agent-runs (validated, limits checked)
   created --> running: Cloud Tasks picks it up
   running --> running: model turn / tool call
   running --> waiting_for_approval: gated tool called
@@ -374,7 +374,7 @@ stateDiagram-v2
 - Read and draft tools execute immediately. A gated tool call is validated,
   then stored as an `approval_request`, and the run moves to
   `waiting_for_approval`.
-- On a decision (`POST /agent-runs/{id}/approvals/{approvalId}`), the API:
+- On a decision (`POST /v1/agent-runs/{id}/approvals/{approvalId}`), the API:
   1. checks the decider's role;
   2. for an approval, executes the underlying service method **as the
      decider**, using `approvalId` as the idempotency key and re-verifying

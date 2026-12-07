@@ -30,6 +30,7 @@ export const TransactionSchema = z.object({
   kind: z.enum([
     "payment_received",
     "withdrawal",
+    "refund",
     "account_setup",
     "trustline",
   ]),

@@ -516,7 +516,7 @@ unsigned proposals.
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | `walletId`                                 | string                                                                                                |                                                 |
 | `direction`                                | `incoming` \| `outgoing`                                                                              |                                                 |
-| `kind`                                     | `payment_received` \| `withdrawal` \| `account_setup` \| `trustline`                                  |                                                 |
+| `kind`                                     | `payment_received`                                                                                    | `withdrawal`                                    | `refund` | `account_setup` | `trustline`\| `withdrawal` \| `account_setup` \| `trustline` |     |
 | `status`                                   | `pending_approval` \| `approved` \| `submitted` \| `confirmed` \| `failed` \| `rejected` \| `expired` |                                                 |
 | `amount`                                   | Money                                                                                                 |                                                 |
 | `fee`                                      | Money (XLM) \| null                                                                                   |                                                 |
