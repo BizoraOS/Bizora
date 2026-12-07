@@ -13,6 +13,9 @@ allowBuilds:
   "@scarf/scarf": false
   # Only prints a dependency version-scheme warning.
   protobufjs: false
+  # Optional native regex for firebase-tools' Hosting server (superstatic), which falls
+  # back to JS RegExp. Unused by the Firestore emulator; avoids a C++ build in CI.
+  re2: false
   # Agent-skills CLI pulled in by the shadcn CLI; nothing to build.
   skills: false
   # Prebuilt; its install script is not needed to bundle the libraries.
