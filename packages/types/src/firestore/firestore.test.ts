@@ -326,30 +326,97 @@ const examples = [
     {
       agent: "invoice",
       trigger: "user",
-      status: "needs_review",
+      status: "waiting_for_approval",
+      outcome: null,
       input: {
         prompt:
           "Invoice Acme $2,400 for the March brand refresh, due in 14 days",
       },
+      promptVersion: "invoice.v1",
+      model: "gemini-flash-pinned",
+      pendingApprovals: 1,
       outputRef: { type: "invoice", id: "inv_1" },
-      model: "gemini",
       usage: { inputTokens: 1200, outputTokens: 300, costMicrosUsd: 450 },
       error: null,
       review: null,
       startedAt: at,
-      completedAt: at,
+      completedAt: null,
       ...audit,
     },
   ],
   [
-    "agent_messages",
+    "agent_messages (user)",
     AgentMessageSchema,
     {
       sequence: 0,
       role: "user",
       content: "Invoice Acme $2,400 for the March brand refresh",
-      toolName: null,
-      toolCallId: null,
+      ...audit,
+    },
+  ],
+  [
+    "agent_messages (tool_call)",
+    AgentMessageSchema,
+    {
+      sequence: 1,
+      role: "tool_call",
+      toolName: "find_customers",
+      toolCallId: "call_1",
+      toolClass: "read",
+      arguments: { query: "Acme", limit: 5 },
+      ...audit,
+      createdBy: "agent:invoice",
+    },
+  ],
+  [
+    "agent_messages (tool_result)",
+    AgentMessageSchema,
+    {
+      sequence: 2,
+      role: "tool_result",
+      toolCallId: "call_1",
+      ok: true,
+      result: [{ id: "cust_1", name: "Acme Ltd" }],
+      error: null,
+      ...audit,
+      createdBy: "agent:invoice",
+    },
+  ],
+  [
+    "agent_messages (approval_request)",
+    AgentMessageSchema,
+    {
+      sequence: 5,
+      role: "approval_request",
+      toolCallId: "call_3",
+      approvalId: "apr_1",
+      action: "request_send_invoice",
+      preview: {
+        title: "Send INV-0042 to Acme Ltd",
+        lines: ["To: ap@acme.example", "Total: $2,400.00 due 21 Dec 2026"],
+      },
+      payloadHash: hash,
+      requiredRole: "member",
+      expiresAt: at,
+      ...audit,
+      createdBy: "agent:invoice",
+    },
+  ],
+  [
+    "agent_messages (approval_decision)",
+    AgentMessageSchema,
+    {
+      sequence: 6,
+      role: "approval_decision",
+      approvalId: "apr_1",
+      decision: "approved",
+      decidedBy: "uOwner123",
+      reason: null,
+      executionResult: {
+        ok: true,
+        ref: { type: "invoice", id: "inv_1" },
+        error: null,
+      },
       ...audit,
     },
   ],
@@ -403,6 +470,49 @@ describe("Firestore document schemas", () => {
   it("rejects a due date before the issue date", () => {
     expect(
       InvoiceSchema.safeParse({ ...invoice, dueDate: "2026-12-01" }).success,
+    ).toBe(false);
+  });
+
+  it("keeps agent run status, outcome and error consistent", () => {
+    const run = examples.find(([name]) => name === "agent_runs")?.[2];
+    const completedWithoutOutcome = {
+      ...run,
+      status: "completed",
+      pendingApprovals: 0,
+    };
+    const failedWithoutError = {
+      ...run,
+      status: "failed",
+      pendingApprovals: 0,
+    };
+    const runningWithApprovals = { ...run, status: "running" };
+    expect(AgentRunSchema.safeParse(completedWithoutOutcome).success).toBe(
+      false,
+    );
+    expect(AgentRunSchema.safeParse(failedWithoutError).success).toBe(false);
+    expect(AgentRunSchema.safeParse(runningWithApprovals).success).toBe(false);
+    expect(
+      AgentRunSchema.safeParse({
+        ...run,
+        status: "completed",
+        outcome: "succeeded",
+        pendingApprovals: 0,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects agent messages with an unknown role or missing role fields", () => {
+    const base = { sequence: 0, ...audit };
+    expect(
+      AgentMessageSchema.safeParse({ ...base, role: "system", content: "x" })
+        .success,
+    ).toBe(false);
+    expect(
+      AgentMessageSchema.safeParse({
+        ...base,
+        role: "tool_call",
+        toolName: "find_customers",
+      }).success,
     ).toBe(false);
   });
 

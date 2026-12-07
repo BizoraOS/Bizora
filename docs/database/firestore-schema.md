@@ -681,71 +681,90 @@ A double-entry journal. Immutable: corrections are reversing entries.
 ## agent_runs
 
 **Path:** `businesses/{businessId}/agent_runs/{runId}`. **Schema:** `AgentRunSchema`.
+Lifecycle and rules: [docs/agents/agents.md](../agents/agents.md#run-lifecycle).
 
-| Field                      | Type                                                                              | Notes                                       |
-| -------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------- |
-| `agent`                    | `invoice` \| `reminder`                                                           |                                             |
-| `trigger`                  | `user` \| `schedule`                                                              |                                             |
-| `status`                   | `queued` \| `running` \| `needs_review` \| `completed` \| `failed` \| `discarded` |                                             |
-| `input`                    | `{ prompt }`                                                                      | Treated as data, never as tool instructions |
-| `outputRef`                | EntityRef \| null                                                                 | e.g. the draft invoice                      |
-| `model`                    | string                                                                            |                                             |
-| `usage`                    | `{ inputTokens, outputTokens, costMicrosUsd }`                                    | Daily caps per business                     |
-| `error`                    | `{ code, message }` \| null                                                       |                                             |
-| `review`                   | `{ decision: accepted\|edited\|rejected, reviewedBy, reviewedAt }` \| null        | Feeds the agent quality metric              |
-| `startedAt`, `completedAt` | timestamp \| null                                                                 |                                             |
-| audit                      |                                                                                   |                                             |
+| Field                      | Type                                                                                | Notes                                                                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `agent`                    | `invoice` \| `payment` \| `business_analyst` \| `bookkeeping` \| `customer_support` |                                                                                                                             |
+| `trigger`                  | `user` \| `schedule` \| `event`                                                     |                                                                                                                             |
+| `status`                   | `created` \| `running` \| `waiting_for_approval` \| `completed` \| `failed`         |                                                                                                                             |
+| `outcome`                  | `succeeded` \| `rejected` \| `cancelled` \| `expired` \| null                       | Set exactly when `completed`                                                                                                |
+| `input`                    | `{ prompt }`                                                                        | Treated as data, never as tool instructions                                                                                 |
+| `promptVersion`            | `<agent>.v<N>`                                                                      | e.g. `invoice.v3`                                                                                                           |
+| `model`                    | string                                                                              | Pinned model id                                                                                                             |
+| `pendingApprovals`         | int                                                                                 | Non-zero only while `waiting_for_approval`                                                                                  |
+| `outputRef`                | EntityRef \| null                                                                   | e.g. the draft invoice                                                                                                      |
+| `usage`                    | `{ inputTokens, outputTokens, costMicrosUsd }`                                      | Counts against the daily budget                                                                                             |
+| `error`                    | `{ code, message }` \| null                                                         | Set exactly when `failed`. Codes: `MODEL_ERROR`, `TOOL_ERROR`, `INVALID_OUTPUT`, `STEP_LIMIT`, `BUDGET_EXCEEDED`, `TIMEOUT` |
+| `review`                   | `{ decision: accepted\|edited\|rejected, reviewedBy, reviewedAt }` \| null          | How the user treated the draft; feeds the quality metric                                                                    |
+| `startedAt`, `completedAt` | timestamp \| null                                                                   |                                                                                                                             |
+| audit                      |                                                                                     |                                                                                                                             |
 
 ```json
 {
   "agent": "invoice",
   "trigger": "user",
-  "status": "needs_review",
+  "status": "waiting_for_approval",
+  "outcome": null,
   "input": {
     "prompt": "Invoice Acme $2,400 for the March brand refresh, due in 14 days"
   },
+  "promptVersion": "invoice.v1",
+  "model": "gemini-flash-pinned",
+  "pendingApprovals": 1,
   "outputRef": { "type": "invoice", "id": "inv_1" },
-  "model": "gemini",
   "usage": { "inputTokens": 1200, "outputTokens": 300, "costMicrosUsd": 450 },
   "error": null,
   "review": null,
   "startedAt": "…",
-  "completedAt": "…",
+  "completedAt": null,
   "createdAt": "…",
   "updatedAt": "…",
   "createdBy": "uOwner123"
 }
 ```
 
-**Access:** read M. Write API. **Indexes:** `status ASC, createdAt DESC` (the review queue).
+**Access:** read M. Write API.
+**Indexes:** `status ASC, createdAt DESC` (pending approvals and history).
 
 ## agent_messages
 
 **Path:** `businesses/{businessId}/agent_runs/{runId}/agent_messages/{messageId}`. **Schema:** `AgentMessageSchema`.
-The transcript of a run, for review and debugging.
+An append-only transcript of a run, discriminated by `role`. All variants have
+`sequence` (order within the run) plus the audit fields.
 
-| Field                    | Type                        | Notes                  |
-| ------------------------ | --------------------------- | ---------------------- |
-| `sequence`               | int                         | Order within the run   |
-| `role`                   | `user` \| `model` \| `tool` |                        |
-| `content`                | string (≤ 32 KB)            | Excluded from indexing |
-| `toolName`, `toolCallId` | string \| null              |                        |
-| audit                    |                             |                        |
+| `role`              | Fields                                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `user`              | `content`                                                                                                                          |
+| `model`             | `content` (interim text, or the final answer as validated JSON)                                                                    |
+| `tool_call`         | `toolName`, `toolCallId`, `toolClass` (`read` \| `draft` \| `gated`), `arguments` (validated JSON)                                 |
+| `tool_result`       | `toolCallId`, `ok`, `result` (JSON), `error` (`{ code, message }` \| null)                                                         |
+| `approval_request`  | `toolCallId`, `approvalId`, `action`, `preview` (`{ title, lines[] }`), `payloadHash`, `requiredRole`, `expiresAt`                 |
+| `approval_decision` | `approvalId`, `decision` (`approved` \| `rejected`), `decidedBy` (uid), `reason`, `executionResult` (`{ ok, ref, error }` \| null) |
 
 ```json
 {
-  "sequence": 0,
-  "role": "user",
-  "content": "Invoice Acme $2,400 for the March brand refresh",
-  "toolName": null,
-  "toolCallId": null,
+  "sequence": 5,
+  "role": "approval_request",
+  "toolCallId": "call_3",
+  "approvalId": "apr_1",
+  "action": "request_send_invoice",
+  "preview": {
+    "title": "Send INV-0042 to Acme Ltd",
+    "lines": ["To: ap@acme.example", "Total: $2,400.00 due 21 Dec 2026"]
+  },
+  "payloadHash": "9f86d0…",
+  "requiredRole": "member",
+  "expiresAt": "…",
   "createdAt": "…",
   "updatedAt": "…",
-  "createdBy": "uOwner123"
+  "createdBy": "agent:invoice"
 }
 ```
 
-**Access:** read M. Write API. **Indexes:** none (ordered by `sequence`, single field).
+**Access:** read M. Write API.
+**Indexes:** none (ordered by `sequence`, single field). `content`,
+`arguments`, `result` and `preview` are excluded from indexing.
 
 ## audit_logs
 

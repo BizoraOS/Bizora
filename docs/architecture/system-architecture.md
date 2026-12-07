@@ -278,7 +278,7 @@ sequenceDiagram
 
   U->>W: "Invoice Acme $2,400 for March, due in 14 days"
   W->>A: POST /businesses/{bid}/agent-runs
-  A->>FS: agent_runs/{runId} status=queued
+  A->>FS: agent_runs/{runId} status=created
   A->>Q: enqueue run
   A-->>W: 202 { runId }
   Q->>A: execute run
@@ -287,15 +287,23 @@ sequenceDiagram
   A->>FS: run read-only tools (businessId enforced server-side)
   V-->>A: structured output (draft invoice)
   A->>A: zod-validate, flag uncertain fields
-  A->>FS: invoice (Draft, source=agent) + agent_runs/{runId} status=needs_review
+  A->>FS: invoice (Draft, source=agent) + agent_runs/{runId} status=completed
   FS-->>W: listener shows the draft for review
   U->>W: edit and send (normal send flow)
 ```
 
-Agent guardrails: tools are read-only and tenant-scoped in code. There are no
-money, delete or settings tools. Output is validated before it is stored.
-User-supplied text (notes, emails) is passed as data, never as instructions.
-Each run is logged, with token and cost caps per business per day.
+Agent guardrails ([full design](../agents/agents.md)):
+
+- Tools are tenant-scoped in code, and come in three classes: **read**,
+  **draft** (internal drafts only) and **gated**.
+- A gated tool (sending money, emailing a customer, deleting data) never
+  executes. It creates an approval request; when a human approves, the API
+  executes it as that human, and the run waits in `waiting_for_approval`
+  meanwhile.
+- Output is schema-validated and grounding-checked before it is stored.
+- User-supplied text is passed as data, never as instructions.
+- Every step is logged in `agent_messages`, under per-business cost and rate
+  limits.
 
 ## 5. Wallet key custody
 
