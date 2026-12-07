@@ -7,7 +7,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "firebase emulators:exec --only firestore --project demo-stellaros \"vitest run\"",
-    "emulators": "firebase emulators:start --only firestore --project demo-stellaros",
+    "emulators": "firebase emulators:start --only auth,firestore,storage --project demo-stellaros",
     "clean": "rimraf .turbo"
   },
   "devDependencies": {

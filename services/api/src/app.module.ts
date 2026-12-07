@@ -7,6 +7,7 @@ import { ZodValidationPipe } from "./common/pipes/zod-validation.pipe.js";
 import { AppConfigModule } from "./config/config.module.js";
 import { APP_CONFIG, type AppConfig } from "./config/env.js";
 import { loggerOptions } from "./config/logger.config.js";
+import { FirebaseModule } from "./modules/firebase/firebase.module.js";
 import { HealthModule } from "./modules/health/health.module.js";
 
 @Module({
@@ -24,6 +25,7 @@ import { HealthModule } from "./modules/health/health.module.js";
         ],
       }),
     }),
+    FirebaseModule,
     HealthModule,
   ],
   providers: [

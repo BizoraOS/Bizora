@@ -15,7 +15,8 @@
     "clean": "turbo run clean",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "emulators": "pnpm --filter @stellaros/infra emulators"
   },
   "prettier": "@stellaros/config/prettier",
   "lint-staged": {

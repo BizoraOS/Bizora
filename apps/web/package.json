@@ -12,11 +12,12 @@
     "clean": "rimraf .next .turbo"
   },
   "dependencies": {
+    "@hookform/resolvers": "catalog:",
     "@stellaros/stellar": "workspace:*",
     "@stellaros/types": "workspace:*",
     "@stellaros/ui": "workspace:*",
-    "@hookform/resolvers": "catalog:",
     "@stellaros/utils": "workspace:*",
+    "firebase": "catalog:",
     "lucide-react": "catalog:",
     "next": "catalog:",
     "react": "catalog:",

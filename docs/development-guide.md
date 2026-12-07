@@ -34,27 +34,34 @@ come from the service configuration and Secret Manager.
 All of these are `NEXT_PUBLIC_*`, so they are baked into the browser bundle at
 build time. **Never put a secret here.**
 
-| Variable                           | Required | Example                               | Purpose                                                    |
-| ---------------------------------- | -------- | ------------------------------------- | ---------------------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`              | yes      | `http://localhost:3000`               | Public base URL of the web app                             |
-| `NEXT_PUBLIC_API_URL`              | yes      | `http://localhost:3001`               | Base URL of the API                                        |
-| `NEXT_PUBLIC_FIREBASE_API_KEY`     | yes      | `replace-me`                          | Firebase web config (identifies the project; not a secret) |
-| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | yes      | `your-project.firebaseapp.com`        | Firebase web config                                        |
-| `NEXT_PUBLIC_FIREBASE_PROJECT_ID`  | yes      | `your-project`                        | Firebase web config                                        |
-| `NEXT_PUBLIC_FIREBASE_APP_ID`      | yes      | `replace-me`                          | Firebase web config                                        |
-| `NEXT_PUBLIC_STELLAR_NETWORK`      | yes      | `testnet`                             | `testnet` or `mainnet`                                     |
-| `NEXT_PUBLIC_STELLAR_HORIZON_URL`  | yes      | `https://horizon-testnet.stellar.org` | Horizon server for that network                            |
+| Variable                              | Required | Example                               | Purpose                                                    |
+| ------------------------------------- | -------- | ------------------------------------- | ---------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`                 | yes      | `http://localhost:3000`               | Public base URL of the web app                             |
+| `NEXT_PUBLIC_API_URL`                 | yes      | `http://localhost:3001`               | Base URL of the API                                        |
+| `NEXT_PUBLIC_FIREBASE_API_KEY`        | yes      | `demo-api-key`                        | Firebase web config (identifies the project; not a secret) |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`    | yes      | `demo-stellaros.firebaseapp.com`      | Firebase web config                                        |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID`     | yes      | `demo-stellaros`                      | Firebase web config                                        |
+| `NEXT_PUBLIC_FIREBASE_APP_ID`         | yes      | `demo-app-id`                         | Firebase web config                                        |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | yes      | `demo-stellaros.appspot.com`          | Firebase web config                                        |
+| `NEXT_PUBLIC_FIREBASE_EMULATORS`      | no       | `on`                                  | Under `next dev`, use the emulators unless `off`           |
+| `NEXT_PUBLIC_FIREBASE_EMULATOR_HOST`  | no       | `127.0.0.1`                           | Where the emulators run                                    |
+| `NEXT_PUBLIC_STELLAR_NETWORK`         | yes      | `testnet`                             | `testnet` or `mainnet`                                     |
+| `NEXT_PUBLIC_STELLAR_HORIZON_URL`     | yes      | `https://horizon-testnet.stellar.org` | Horizon server for that network                            |
 
 ### services/api (`src/config/env.ts`)
 
-| Variable          | Required | Default | Purpose                                                                       |
-| ----------------- | -------- | ------- | ----------------------------------------------------------------------------- |
-| `NODE_ENV`        | yes      |         | `development`, `test` or `production`. Swagger (`/docs`) is off in production |
-| `PORT`            | yes      |         | Listen port. Cloud Run injects it; use `3001` locally                         |
-| `CORS_ORIGINS`    | yes      |         | Comma-separated allowed origins, e.g. `http://localhost:3000`                 |
-| `LOG_LEVEL`       | no       | `info`  | `fatal`, `error`, `warn`, `info`, `debug`, `trace`                            |
-| `THROTTLE_TTL_MS` | no       | `60000` | Rate-limit window                                                             |
-| `THROTTLE_LIMIT`  | no       | `100`   | Max requests per client IP per window                                         |
+| Variable                                                                                   | Required | Default | Purpose                                                                             |
+| ------------------------------------------------------------------------------------------ | -------- | ------- | ----------------------------------------------------------------------------------- |
+| `NODE_ENV`                                                                                 | yes      |         | `development`, `test` or `production`. Swagger (`/docs`) is off in production       |
+| `PORT`                                                                                     | yes      |         | Listen port. Cloud Run injects it; use `3001` locally                               |
+| `CORS_ORIGINS`                                                                             | yes      |         | Comma-separated allowed origins, e.g. `http://localhost:3000`                       |
+| `LOG_LEVEL`                                                                                | no       | `info`  | `fatal`, `error`, `warn`, `info`, `debug`, `trace`                                  |
+| `THROTTLE_TTL_MS`                                                                          | no       | `60000` | Rate-limit window                                                                   |
+| `THROTTLE_LIMIT`                                                                           | no       | `100`   | Max requests per client IP per window                                               |
+| `FIREBASE_PROJECT_ID`                                                                      | yes      |         | Firebase project (`demo-stellaros` locally)                                         |
+| `FIREBASE_STORAGE_BUCKET`                                                                  | yes      |         | Default Storage bucket                                                              |
+| `FIREBASE_SERVICE_ACCOUNT_PATH`                                                            | no       |         | Local development only, rejected in production (Cloud Run uses its service account) |
+| `FIREBASE_AUTH_EMULATOR_HOST`, `FIRESTORE_EMULATOR_HOST`, `FIREBASE_STORAGE_EMULATOR_HOST` | no       |         | `host:port` of the emulators; rejected in production                                |
 
 **Adding a variable:** add it to the zod schema, to `.env.example` with a
 comment, and to the table above, all in the same commit. Read it only
@@ -76,26 +83,22 @@ pnpm --filter @stellaros/infra emulators   # keep an emulator running on :8080
 installs Java automatically. The schema is documented in
 [firestore-schema.md](database/firestore-schema.md).
 
-### Full local stack (planned)
+### Full local stack
 
-> **Not set up yet.** Firestore and Firebase Auth are not wired into the code
-> yet. When they are, local development will use the
-> [Firebase Emulator Suite](https://firebase.google.com/docs/emulator-suite)
-> so nobody needs cloud credentials or touches real data:
->
-> - `firebase.json`, `firestore.rules` and `firestore.indexes.json` will live in
->   `infra/`.
-> - `firebase emulators:start --only auth,firestore` will run Auth on `:9099`
->   and Firestore on `:8080`, with the Emulator UI on `:4000`.
-> - The API will connect through `FIRESTORE_EMULATOR_HOST` and
->   `FIREBASE_AUTH_EMULATOR_HOST`, and the web app through
->   `connectAuthEmulator`.
-> - A seed script in `scripts/` will create a demo business and user.
->
-> For Stellar, use **testnet** (`NEXT_PUBLIC_STELLAR_NETWORK=testnet`) and fund
-> test accounts with Friendbot. Mainnet is never used in development.
->
-> Update this section when the integration lands.
+With **Java 21+** installed:
+
+```sh
+pnpm emulators   # Auth :9099, Firestore :8080, Storage :9199, Emulator UI http://127.0.0.1:4000
+pnpm dev         # in another terminal: web and api connect to the emulators automatically
+```
+
+Both `.env.example` files use the local-only demo project `demo-stellaros`, so no
+cloud credentials are needed and no real data can be touched. Details, credentials
+for real projects and troubleshooting: [firebase.md](architecture/firebase.md).
+A seed script that creates a demo business and user is planned (`scripts/`).
+
+For Stellar, use **testnet** (`NEXT_PUBLIC_STELLAR_NETWORK=testnet`) and fund
+test accounts with Friendbot. Mainnet is never used in development.
 
 ## Common tasks
 
@@ -154,7 +157,10 @@ next number, e.g. `docs/decisions/0006-<title>.md`.
 ```sh
 docker build -f services/api/Dockerfile -t stellaros-api .
 docker run --rm -p 8080:8080 -e NODE_ENV=production -e PORT=8080 \
-  -e CORS_ORIGINS=http://localhost:3000 stellaros-api
+  -e CORS_ORIGINS=http://localhost:3000 \
+  -e FIREBASE_PROJECT_ID=demo-stellaros \
+  -e FIREBASE_STORAGE_BUCKET=demo-stellaros.appspot.com \
+  stellaros-api
 curl localhost:8080/health
 ```
 

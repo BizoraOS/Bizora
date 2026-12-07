@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Cloud Storage security rules. Deny everything by default: clients never read or write
+// Storage directly. Uploads (logos) and downloads (invoice PDFs) go through short-lived
+// signed URLs issued by the API (docs/architecture/firebase.md). Open specific paths here
+// only with a matching test.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

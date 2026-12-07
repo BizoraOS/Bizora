@@ -23,6 +23,7 @@
     "@stellaros/stellar": "workspace:*",
     "@stellaros/types": "workspace:*",
     "@stellaros/utils": "workspace:*",
+    "firebase-admin": "catalog:",
     "helmet": "catalog:",
     "nestjs-pino": "catalog:",
     "pino": "catalog:",

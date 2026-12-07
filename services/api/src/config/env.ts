@@ -11,20 +11,57 @@ const originList = z
   )
   .pipe(z.array(z.url()).min(1));
 
+/** "host:port", as the Firebase emulator variables expect. */
+const emulatorHost = z
+  .string()
+  .regex(/^[\w.-]+:\d{2,5}$/, "Expected host:port");
+
 /**
  * Environment variables for services/api. Keep in sync with .env.example.
  * Variables without a default are required: startup fails if any is missing or invalid.
  */
-export const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]),
-  PORT: z.coerce.number().int().min(1).max(65535),
-  CORS_ORIGINS: originList,
-  LOG_LEVEL: z
-    .enum(["fatal", "error", "warn", "info", "debug", "trace"])
-    .default("info"),
-  THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
-  THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
-});
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]),
+    PORT: z.coerce.number().int().min(1).max(65535),
+    CORS_ORIGINS: originList,
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace"])
+      .default("info"),
+    THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
+    THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
+
+    // Firebase Admin (docs/architecture/firebase.md)
+    FIREBASE_PROJECT_ID: z.string().min(1),
+    FIREBASE_STORAGE_BUCKET: z.string().min(1),
+    /** Local development only. Cloud Run uses Application Default Credentials. */
+    FIREBASE_SERVICE_ACCOUNT_PATH: z.string().min(1).optional(),
+    /** Read directly by the Admin SDK when set; never allowed in production. */
+    FIREBASE_AUTH_EMULATOR_HOST: emulatorHost.optional(),
+    FIRESTORE_EMULATOR_HOST: emulatorHost.optional(),
+    FIREBASE_STORAGE_EMULATOR_HOST: emulatorHost.optional(),
+  })
+  .refine(
+    (env) =>
+      env.NODE_ENV !== "production" ||
+      env.FIREBASE_SERVICE_ACCOUNT_PATH === undefined,
+    {
+      error:
+        "FIREBASE_SERVICE_ACCOUNT_PATH is for local development only; production uses Application Default Credentials",
+      path: ["FIREBASE_SERVICE_ACCOUNT_PATH"],
+    },
+  )
+  .refine(
+    (env) =>
+      env.NODE_ENV !== "production" ||
+      (env.FIREBASE_AUTH_EMULATOR_HOST === undefined &&
+        env.FIRESTORE_EMULATOR_HOST === undefined &&
+        env.FIREBASE_STORAGE_EMULATOR_HOST === undefined),
+    {
+      error: "Firebase emulator hosts must not be set in production",
+      path: ["FIRESTORE_EMULATOR_HOST"],
+    },
+  );
 
 export type AppConfig = z.infer<typeof envSchema>;
 
