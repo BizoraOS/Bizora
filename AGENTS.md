@@ -50,7 +50,8 @@ and never hardcode a version.
 | Blockchain SDK   | `@stellar/stellar-sdk`                                               | 17.5.x                    |
 | Smart contracts  | Soroban (Rust), `soroban-sdk`                                        | 30.0.x                    |
 | Contract tooling | `stellar-cli`                                                        | 30.0.x                    |
-| Testing (TS)     | Vitest                                                               | 5.1.x                     |
+| Testing (TS)     | Vitest (zero-config, `src/**/*.test.ts`)                             | 5.1.x                     |
+| Library build    | tsdown (tsup's maintained successor; ESM + bundled `.d.ts`)          | 0.23.x                    |
 | Lint / format    | ESLint (flat config) + typescript-eslint / Prettier                  | 10.16.x + 8.74.x / 3.10.x |
 | Git hooks        | Husky + lint-staged + commitlint                                     | 9.1.x / 17.6.x / 21.3.x   |
 
@@ -119,9 +120,13 @@ never import from `apps/` or `services/`, and apps and services never import
 from each other.
 
 Internal packages are named `@stellaros/<name>`, for example `@stellaros/types`,
-and depend on each other with `"workspace:*"`. Library packages compile to
-`dist/` with `tsc` and expose it through `exports`. That is why `lint`,
-`typecheck`, `test` and `dev` in `turbo.json` depend on `^build`.
+and depend on each other with `"workspace:*"`. Library packages are bundled to
+`dist/index.js` + `dist/index.d.ts` by tsdown (`platform: "neutral"`, so the
+same output runs in the browser, Next.js server and Node) and expose only that
+through `exports`. That is why `lint`, `typecheck`, `test` and `dev` in
+`turbo.json` depend on `^build`. Each library has a colocated
+`src/*.test.ts` Vitest suite. `@stellaros/ui` also exports
+`@stellaros/ui/styles.css` as source, so the app's Tailwind compiles it.
 
 ### Shared configs (`packages/config`)
 
@@ -132,6 +137,7 @@ Every workspace extends these and never defines its own from scratch:
 | tsconfig | `tsconfig/base.json` (strict, `noUncheckedIndexedAccess`), `library.json`, `nextjs.json`, `nestjs.json` | `tsconfig.json` `extends`            |
 | ESLint   | `eslint/base` (type-aware `strictTypeChecked`), `eslint/react`, `eslint/next`, `eslint/nest`            | each `eslint.config.js`              |
 | Prettier | `prettier`                                                                                              | root `package.json` `"prettier"` key |
+| tsdown   | `tsdown` (ESM, `.d.ts`, sourcemaps, neutral platform)                                                   | each library's `tsdown.config.ts`    |
 
 A workspace config may add only what is local to it, such as `outDir`,
 `rootDir`, `include` or `tsconfigRootDir`. A rule change belongs in
@@ -177,6 +183,18 @@ A workspace config may add only what is local to it, such as `outDir`,
   are only logged, never returned.
 - Every request has an id (`X-Request-Id` in and out) that appears on every log
   line and every error response.
+
+### Money
+
+- **Never use floating point for money.** A `Money` (`@stellaros/types`) is
+  `{ amount, currency }`, where `amount` is an integer string of minor units
+  (`"1999"` USD = $19.99, `"10000000"` USDC = 1 USDC, since Stellar uses 7
+  decimals). Store and transmit it in that shape.
+- Do arithmetic and display only through `@stellaros/utils`
+  (`addMoney`, `subtractMoney`, `multiplyMoney`, `compareMoney`, `formatMoney`).
+  These use `BigInt` and refuse to mix currencies.
+- Shared packages stay pure: `@stellaros/types` and `@stellaros/utils` must not
+  import React, Node-only modules or Firebase.
 
 ### Multi-tenancy (Firestore)
 
