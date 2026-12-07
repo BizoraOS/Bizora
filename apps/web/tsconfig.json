@@ -2,7 +2,8 @@
   "extends": "@stellaros/config/tsconfig/nextjs.json",
   "compilerOptions": {
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@stellaros/ui/*": ["../../packages/ui/src/*"]
     }
   },
   "include": [

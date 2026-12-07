@@ -1,8 +1,0 @@
-/*
- * Shared styles for @stellaros/ui. Apps import it after Tailwind:
- *   @import "tailwindcss";
- *   @import "@stellaros/ui/styles.css";
- * It ships as source (not built) so the app's Tailwind compiles it, and @source makes
- * Tailwind scan this package's components for class names.
- */
-@source "./";

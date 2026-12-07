@@ -1,8 +1,9 @@
 {
-  "extends": "@stellaros/config/tsconfig/library.json",
+  "extends": "@stellaros/config/tsconfig/react-library.json",
   "compilerOptions": {
-    "lib": ["DOM", "DOM.Iterable", "ES2023"],
-    "jsx": "react-jsx"
+    "paths": {
+      "@stellaros/ui/*": ["./src/*"]
+    }
   },
-  "include": ["src", "tsdown.config.ts"]
+  "include": ["src"]
 }

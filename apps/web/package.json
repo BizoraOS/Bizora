@@ -15,10 +15,13 @@
     "@stellaros/stellar": "workspace:*",
     "@stellaros/types": "workspace:*",
     "@stellaros/ui": "workspace:*",
+    "@hookform/resolvers": "catalog:",
     "@stellaros/utils": "workspace:*",
+    "lucide-react": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
