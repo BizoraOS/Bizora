@@ -40,6 +40,15 @@ export const envSchema = z
     FIREBASE_AUTH_EMULATOR_HOST: emulatorHost.optional(),
     FIRESTORE_EMULATOR_HOST: emulatorHost.optional(),
     FIREBASE_STORAGE_EMULATOR_HOST: emulatorHost.optional(),
+
+    // Google Cloud (docs/architecture/google-cloud.md). Credentials always come from
+    // Application Default Credentials, never from a variable.
+    GCP_PROJECT_ID: z.string().min(1),
+    /** Vertex AI region for Gemini; "global" routes to any available region. */
+    VERTEX_AI_LOCATION: z.string().min(1).default("global"),
+    /** Location and key ring created by scripts/gcp-setup.sh. */
+    KMS_LOCATION: z.string().min(1).default("us-central1"),
+    KMS_KEY_RING: z.string().min(1).default("stellaros"),
   })
   .refine(
     (env) =>

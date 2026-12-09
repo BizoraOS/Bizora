@@ -50,18 +50,22 @@ build time. **Never put a secret here.**
 
 ### services/api (`src/config/env.ts`)
 
-| Variable                                                                                   | Required | Default | Purpose                                                                             |
-| ------------------------------------------------------------------------------------------ | -------- | ------- | ----------------------------------------------------------------------------------- |
-| `NODE_ENV`                                                                                 | yes      |         | `development`, `test` or `production`. Swagger (`/docs`) is off in production       |
-| `PORT`                                                                                     | yes      |         | Listen port. Cloud Run injects it; use `3001` locally                               |
-| `CORS_ORIGINS`                                                                             | yes      |         | Comma-separated allowed origins, e.g. `http://localhost:3000`                       |
-| `LOG_LEVEL`                                                                                | no       | `info`  | `fatal`, `error`, `warn`, `info`, `debug`, `trace`                                  |
-| `THROTTLE_TTL_MS`                                                                          | no       | `60000` | Rate-limit window                                                                   |
-| `THROTTLE_LIMIT`                                                                           | no       | `100`   | Max requests per client IP per window                                               |
-| `FIREBASE_PROJECT_ID`                                                                      | yes      |         | Firebase project (`demo-stellaros` locally)                                         |
-| `FIREBASE_STORAGE_BUCKET`                                                                  | yes      |         | Default Storage bucket                                                              |
-| `FIREBASE_SERVICE_ACCOUNT_PATH`                                                            | no       |         | Local development only, rejected in production (Cloud Run uses its service account) |
-| `FIREBASE_AUTH_EMULATOR_HOST`, `FIRESTORE_EMULATOR_HOST`, `FIREBASE_STORAGE_EMULATOR_HOST` | no       |         | `host:port` of the emulators; rejected in production                                |
+| Variable                                                                                   | Required | Default       | Purpose                                                                                                                                |
+| ------------------------------------------------------------------------------------------ | -------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                                                                 | yes      |               | `development`, `test` or `production`. Swagger (`/docs`) is off in production                                                          |
+| `PORT`                                                                                     | yes      |               | Listen port. Cloud Run injects it; use `3001` locally                                                                                  |
+| `CORS_ORIGINS`                                                                             | yes      |               | Comma-separated allowed origins, e.g. `http://localhost:3000`                                                                          |
+| `LOG_LEVEL`                                                                                | no       | `info`        | `fatal`, `error`, `warn`, `info`, `debug`, `trace`                                                                                     |
+| `THROTTLE_TTL_MS`                                                                          | no       | `60000`       | Rate-limit window                                                                                                                      |
+| `THROTTLE_LIMIT`                                                                           | no       | `100`         | Max requests per client IP per window                                                                                                  |
+| `FIREBASE_PROJECT_ID`                                                                      | yes      |               | Firebase project (`demo-stellaros` locally)                                                                                            |
+| `FIREBASE_STORAGE_BUCKET`                                                                  | yes      |               | Default Storage bucket                                                                                                                 |
+| `FIREBASE_SERVICE_ACCOUNT_PATH`                                                            | no       |               | Local development only, rejected in production (Cloud Run uses its service account)                                                    |
+| `FIREBASE_AUTH_EMULATOR_HOST`, `FIRESTORE_EMULATOR_HOST`, `FIREBASE_STORAGE_EMULATOR_HOST` | no       |               | `host:port` of the emulators; rejected in production                                                                                   |
+| `GCP_PROJECT_ID`                                                                           | yes      |               | Google Cloud project for Vertex AI, Secret Manager, KMS, signed URLs and trace links ([google-cloud.md](architecture/google-cloud.md)) |
+| `VERTEX_AI_LOCATION`                                                                       | no       | `global`      | Vertex AI location for Gemini                                                                                                          |
+| `KMS_LOCATION`                                                                             | no       | `us-central1` | Location of the KMS key ring                                                                                                           |
+| `KMS_KEY_RING`                                                                             | no       | `stellaros`   | KMS key ring created by `scripts/gcp-setup.sh`                                                                                         |
 
 **Adding a variable:** add it to the zod schema, to `.env.example` with a
 comment, and to the table above, all in the same commit. Read it only

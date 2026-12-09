@@ -15,6 +15,10 @@
     "clean": "rimraf dist .turbo"
   },
   "dependencies": {
+    "@google-cloud/kms": "catalog:",
+    "@google-cloud/secret-manager": "catalog:",
+    "@google-cloud/storage": "catalog:",
+    "@google/genai": "catalog:",
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "@nestjs/platform-express": "catalog:",
